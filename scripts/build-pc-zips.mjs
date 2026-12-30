@@ -10,8 +10,10 @@
 //
 // 新しいゲームを足すときは GAMES に1件追加して `node scripts/build-pc-zips.mjs`
 // を実行し、ストア側 GAMES の pc / pcSize も合わせて更新すること。
-// 10BELOW は Godot Web版が約42MBあり、ファイルを開くだけでは起動できない
-// （ローカルサーバーが必要）ため、ここには入れていない。PCではブラウザ版へ誘導する。
+// 10BELOW は Godot Web版が約42MBあり、ZIPを展開してファイルを開くだけでは
+// 起動できない（ローカルサーバーが必要）ため、本体はZIPに入れない。
+// 代わりにブラウザ版を開く入口（index.html）だけを入れたZIPを作る（下の
+// LAUNCHER_GAMES）。展開して開くとオンライン版が起動する（要インターネット）。
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
 import { join, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,17 +111,35 @@ function fmtSize(bytes) {
   return `約${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
+// 本体をZIPに入れられないゲーム用: ブラウザ版を開く入口だけを入れる。
+const LAUNCHER_GAMES = [
+  {
+    slug: "tenbelow",
+    name: "10BELOW",
+    url: "https://kirihara-games.kirihara7564.workers.dev/tenbelow/",
+    note: "WASD＋マウスで視点操作、Shiftで走る、Eで調べる、Fで点灯です。横長のウィンドウがおすすめです。",
+    reason:
+      "Godot Web版が約42MBあり、ZIPを展開してファイルを開くだけでは起動できないため、" +
+      "このZIPにはブラウザ版を開く入口（index.html）だけを入れています。" +
+      "index.html を開くとオンライン版が起動します（インターネット接続が必要です）。",
+  },
+];
+
 mkdirSync(join(publicDir, "downloads"), { recursive: true });
 mkdirSync(join(root, "assets-src", "downloads"), { recursive: true });
 
-for (const game of GAMES) {
-  const srcDir = join(publicDir, game.slug);
-  if (!existsSync(join(srcDir, "index.html"))) {
-    console.error(`skip ${game.slug}: public/${game.slug}/index.html がありません`);
-    continue;
-  }
-  const folder = `${game.slug}-pc`;
-  const readme = [
+function writePcZip(slug, entries) {
+  const zip = makeZip(entries);
+  writeFileSync(join(publicDir, "downloads", `${slug}-pc.zip`), zip);
+  writeFileSync(
+    join(root, "assets-src", "downloads", `${slug}-pc.zip.b64`),
+    zip.toString("base64") + "\n"
+  );
+  console.log(`${slug}-pc.zip  ${zip.length} bytes  (${fmtSize(zip.length)})  files=${entries.length}`);
+}
+
+function readmeText(game, folder, extraLines) {
+  return [
     `${game.name}（PC版）`,
     "",
     "遊び方:",
@@ -128,6 +148,7 @@ for (const game of GAMES) {
     "3. そのまま遊べます。インストールは不要です。",
     "",
     game.note,
+    ...(extraLines ? ["", ...extraLines] : []),
     "",
     "・Chrome / Edge などのブラウザがおすすめです。",
     "・セーブデータはブラウザに保存されます。ブラウザのデータを消すと消えます。",
@@ -136,17 +157,55 @@ for (const game of GAMES) {
     "桐原ゲームストア: https://kirihara-games.kirihara7564.workers.dev/",
     "",
   ].join("\r\n");
-  const entries = [{ name: `${folder}/README.txt`, data: Buffer.from(readme, "utf8") }];
+}
+
+for (const game of GAMES) {
+  const srcDir = join(publicDir, game.slug);
+  if (!existsSync(join(srcDir, "index.html"))) {
+    console.error(`skip ${game.slug}: public/${game.slug}/index.html がありません`);
+    continue;
+  }
+  const folder = `${game.slug}-pc`;
+  const entries = [{ name: `${folder}/README.txt`, data: Buffer.from(readmeText(game, folder), "utf8") }];
   for (const file of walk(srcDir).sort()) {
     const rel = relative(srcDir, file).split(sep).join("/");
     entries.push({ name: `${folder}/${rel}`, data: readFileSync(file) });
   }
-  const zip = makeZip(entries);
-  const zipPath = join(publicDir, "downloads", `${game.slug}-pc.zip`);
-  writeFileSync(zipPath, zip);
-  writeFileSync(
-    join(root, "assets-src", "downloads", `${game.slug}-pc.zip.b64`),
-    zip.toString("base64") + "\n"
-  );
-  console.log(`${game.slug}-pc.zip  ${zip.length} bytes  (${fmtSize(zip.length)})  files=${entries.length}`);
+  writePcZip(game.slug, entries);
+}
+
+for (const game of LAUNCHER_GAMES) {
+  const folder = `${game.slug}-pc`;
+  const launcher = [
+    "<!doctype html>",
+    '<html lang="ja">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta http-equiv="refresh" content="1; url=${game.url}">`,
+    `<title>${game.name}（PC版）</title>`,
+    "<style>",
+    "body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101418;color:#e8edf2;",
+    'font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;text-align:center;padding:24px;box-sizing:border-box}',
+    "h1{font-size:28px;letter-spacing:.08em;margin:0 0 12px}",
+    "p{color:#aeb9c4;line-height:1.8;margin:0 0 24px}",
+    "a{display:inline-block;background:#0b57d0;color:#fff;text-decoration:none;font-weight:700;",
+    "padding:14px 32px;border-radius:999px}",
+    "</style>",
+    "</head>",
+    "<body>",
+    "<main>",
+    `<h1>${game.name}</h1>`,
+    "<p>ブラウザ版を開いています。自動で開かない場合は、下のボタンを押してください。<br>インターネット接続が必要です。</p>",
+    `<a href="${game.url}">ブラウザ版を開く</a>`,
+    "</main>",
+    `<script>location.replace(${JSON.stringify(game.url)});</script>`,
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+  writePcZip(game.slug, [
+    { name: `${folder}/README.txt`, data: Buffer.from(readmeText(game, folder, [game.reason]), "utf8") },
+    { name: `${folder}/index.html`, data: Buffer.from(launcher, "utf8") },
+  ]);
 }

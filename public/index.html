@@ -124,9 +124,6 @@ body.detail-open .wrap{padding-bottom:56px}
 }
 .game-row:hover{background:var(--surface)}
 .game-row:active{background:var(--surface-2)}
-.rank{
-  flex:none;width:26px;text-align:center;font-size:17px;font-weight:500;color:var(--sub);
-}
 .icon{
   flex:none;width:64px;height:64px;border-radius:18px;overflow:hidden;
   box-shadow:var(--shadow-soft);background:var(--surface);
@@ -279,7 +276,7 @@ figure.shot{margin:0}
     </div>
     <nav class="top-tabs" role="tablist" aria-label="ストアのタブ">
       <button type="button" class="top-tab" role="tab" data-tab="recommend" aria-selected="true">おすすめ</button>
-      <button type="button" class="top-tab" role="tab" data-tab="ranking" aria-selected="false">ランキング</button>
+      <button type="button" class="top-tab" role="tab" data-tab="all" aria-selected="false">すべて</button>
       <button type="button" class="top-tab" role="tab" data-tab="category" aria-selected="false">カテゴリ</button>
       <button type="button" class="top-tab" role="tab" data-tab="guide" aria-selected="false">ガイド</button>
     </nav>
@@ -313,12 +310,12 @@ figure.shot{margin:0}
       <div class="game-list two-col" id="recommendList"></div>
     </section>
 
-    <section data-panel="ranking" aria-label="ランキング" hidden>
+    <section data-panel="all" aria-label="すべて" hidden>
       <div class="page-head">
-        <h2>ランキング</h2>
-        <p>桐原のおすすめ順です。迷ったら上からどうぞ。</p>
+        <h2>すべて</h2>
+        <p id="allCount"></p>
       </div>
-      <div class="game-list" id="rankingList"></div>
+      <div class="game-list two-col" id="allList" style="margin-top:14px"></div>
     </section>
 
     <section data-panel="category" aria-label="カテゴリ" hidden>
@@ -426,8 +423,8 @@ var GAMES = [
   size:"約30.3MB", orient:"横画面",
   apk:"https://drive.google.com/file/d/1C7F8z-6Bgt-4yI49fj-UjNzuQYHfl7qh/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/tenbelow/",
-  pc:"", pcSize:"ブラウザ版のみ",
-  pcNote:"10BELOWのPC版ZIPはまだありません。PCでは「ブラウザで遊ぶ」からそのまま遊べます（WASD＋マウス、Shiftで走る、Eで調べる、Fで点灯）。",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/tenbelow-pc.zip", pcSize:"約2KB",
+  pcNote:"10BELOWはGodot Web版が約42MBで、ZIPを展開してファイルを開くだけでは起動できないため、PC版ZIPにはブラウザ版を開く入口（index.html）を入れています。展開して開くとオンライン版が起動します（インターネット接続が必要。WASD＋マウス、Shiftで走る、Eで調べる、Fで点灯）。",
   about:"地下10階で目を覚ます。手元にあるのは懐中電灯と予備の電池。水に沈んだ排水処理棟、霧に閉ざされた冷凍庫。階を上がるたび、追ってくるものも逃げ方も変わる。初代PS風の一人称ホラー。突然の音や光の点滅があります。",
   howto:["スマホは横向き。画面左で移動、右をスワイプして見回します。左を大きく倒すとダッシュ。","PCはWASDで移動、マウスで視点操作、Shiftで走る、Eで調べる、Fで点灯。","まずは部品庫でヒューズを探し、非常電源を復旧。追われたら角を曲がってロッカーに隠れよう。","操作方法は右上の？かHキーで確認。読んでいる間も怪物は動きます。"]
 },
@@ -537,14 +534,13 @@ var IS_PC = (function(){
 })();
 
 function dlSize(g){ return IS_PC ? (g.pcSize || g.size) : g.size; }
-function dlOs(g){ return IS_PC ? (g.pc ? "PC（ZIP）" : "PC（ブラウザ）") : "Android"; }
+function dlOs(g){ return IS_PC ? "PC（ZIP）" : "Android"; }
 
-function rowHTML(g, rank){
+function rowHTML(g){
   var pills = '<span class="meta-pill">無料 ・ '+esc(dlSize(g))+'</span>';
-  if(IS_PC) pills += '<span class="meta-pill">'+(g.pc ? 'PC版ZIP' : 'ブラウザで遊べます')+'</span>';
+  if(IS_PC) pills += '<span class="meta-pill">PC版ZIP</span>';
   else if(g.orient!=="指定なし") pills += '<span class="meta-pill">'+esc(g.orient)+'</span>';
   return '<button type="button" class="game-row" data-open="'+g.id+'" aria-label="'+esc(g.name)+'の詳細を見る">'
-    + (rank ? '<span class="rank">'+rank+'</span>' : '')
     + '<span class="icon">'+ICONS[g.id]+'</span>'
     + '<span class="game-main"><span class="game-name">'+esc(g.name)+'</span>'
     + '<span class="game-sub">'+esc(g.genre)+' ・ '+esc(g.short)+'</span>'
@@ -557,8 +553,9 @@ function renderRecommend(){
   document.getElementById("recommendList").innerHTML = GAMES.map(function(g){return rowHTML(g);}).join("");
 }
 
-function renderRanking(){
-  document.getElementById("rankingList").innerHTML = GAMES.map(function(g,i){return rowHTML(g,i+1);}).join("");
+function renderAll(){
+  document.getElementById("allCount").textContent = "全" + GAMES.length + "本のゲームを一覧で見られます。";
+  document.getElementById("allList").innerHTML = GAMES.map(function(g){return rowHTML(g);}).join("");
 }
 
 function renderChips(){
@@ -607,7 +604,7 @@ function setTab(tab, scroll){
   Array.prototype.forEach.call(document.querySelectorAll(".top-tab"), function(btn){
     btn.setAttribute("aria-selected", btn.getAttribute("data-tab")===tab ? "true" : "false");
   });
-  var navTab = tab==="ranking" ? "recommend" : tab;
+  var navTab = tab==="all" ? "recommend" : tab;
   Array.prototype.forEach.call(document.querySelectorAll(".nav-item"), function(btn){
     if(btn.getAttribute("data-nav")===navTab) btn.setAttribute("aria-current","page");
     else btn.removeAttribute("aria-current");
@@ -650,17 +647,13 @@ function primaryButtons(g){
     return '<a class="btn btn-install" href="'+g.apk+'" target="_blank" rel="noopener">インストール</a>'
       + trialButton(g);
   }
-  if(g.pc){
-    return '<a class="btn btn-install" href="'+g.pc+'" download>PC版をダウンロード</a>'
-      + trialButton(g);
-  }
-  // PC版ZIPがないゲームはブラウザ版へ誘導する（APKは副ボタンとして残す）
-  return '<a class="btn btn-install" href="'+g.trial+'" target="_blank" rel="noopener">ブラウザで遊ぶ</a>'
-    + '<a class="btn btn-trial" href="'+g.apk+'" target="_blank" rel="noopener">Android版（APK）</a>';
+  // PCでは全ゲーム同じ2ボタンにそろえる。ZIPがない場合はブラウザ版へ誘導する。
+  return '<a class="btn btn-install" href="'+(g.pc || g.trial)+'"'+(g.pc ? ' download' : ' target="_blank" rel="noopener"')+'>PC版をダウンロード</a>'
+    + trialButton(g);
 }
 
 function installBox(g){
-  if(IS_PC && g.pc){
+  if(IS_PC){
     return '<h2>PC版の遊び方</h2><div class="install-box"><ol>'
       + '<li>上の「PC版をダウンロード」でZIPファイルを保存します（'+esc(g.pcSize)+'）。</li>'
       + '<li>ZIPを展開します（右クリック→「すべて展開」など）。</li>'
@@ -669,13 +662,6 @@ function installBox(g){
       + '<p class="note">Chrome / Edge などのブラウザがおすすめです。セーブデータはブラウザに保存されます。'
       + (g.pcNote ? esc(g.pcNote) : '')
       + 'まずは「ブラウザでお試し」で遊んでみて、気に入ったらダウンロードするのがおすすめです。</p></div>';
-  }
-  if(IS_PC){
-    return '<h2>PCでの遊び方</h2><div class="install-box"><ol>'
-      + '<li>上の「ブラウザで遊ぶ」を押します。</li>'
-      + '<li>読み込みが終わったら、そのままPCで遊べます。ダウンロードは不要です。</li></ol>'
-      + '<p class="note">' + esc(g.pcNote || "このゲームのPC版ZIPはまだありません。ブラウザ版がそのまま遊べます。")
-      + 'スマホ（Android）では「インストール」からアプリ版も入れられます。</p></div>';
   }
   return '<h2>インストールのしかた</h2><div class="install-box"><ol>'
     + '<li>上の「インストール」を押すと、Google Driveのページが開きます。</li>'
@@ -701,7 +687,7 @@ function applyGuide(){
     return '<li><span class="step-num">'+(i+1)+'</span><div><b>'+st[0]+'</b><span>'+st[1]+'</span></div></li>';
   }).join("");
   document.getElementById("guideNote").textContent =
-    "インストールは不要です。Chrome / Edge などのブラウザがおすすめで、セーブデータはブラウザに保存されます。10BELOWだけPC版ZIPがまだないため、「ブラウザで遊ぶ」からそのまま遊んでください。";
+    "インストールは不要です。Chrome / Edge などのブラウザがおすすめで、セーブデータはブラウザに保存されます。10BELOWのPC版ZIPはブラウザ版を開く入口入りで、起動にはインターネット接続が必要です。";
   document.getElementById("guideOs").textContent = "Android / PC";
 }
 
@@ -725,7 +711,7 @@ function openDetail(id, push){
     + '<div class="stat-row">'
     + '<div class="stat"><b>無料</b><span>価格</span></div>'
     + '<div class="stat"><b>'+esc(dlSize(g))+'</b><span>サイズ</span></div>'
-    + '<div class="stat"><b>'+esc(IS_PC ? (g.pc ? "ZIP" : "ブラウザ") : g.orient)+'</b><span>'+(IS_PC ? "形式" : "画面向き")+'</span></div>'
+    + '<div class="stat"><b>'+esc(IS_PC ? "ZIP" : g.orient)+'</b><span>'+(IS_PC ? "形式" : "画面向き")+'</span></div>'
     + '<div class="stat"><b>'+esc(dlOs(g))+'</b><span>対応OS</span></div>'
     + '</div>'
     + '<div class="detail-actions">'
@@ -778,7 +764,7 @@ window.addEventListener("hashchange", function(){
 
 applyGuide();
 renderRecommend();
-renderRanking();
+renderAll();
 renderChips();
 renderCategory();
 renderSearch();

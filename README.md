@@ -77,7 +77,7 @@ PC版ZIPの中身は、お試し版一式を `<slug>-pc/` フォルダに入れ�
 `README.txt`（開き方）。展開して中の `index.html` をブラウザで開けば遊べる。
 置き場所はこのリポジトリ経由のCloudflare Workers静的アセット
 （`public/downloads/`）で、Workers Freeの範囲内
-（1ファイル25MiBまで・20,000ファイルまで。現在のZIPは各18〜285KB）。
+（1ファイル25MiBまで・20,000ファイルまで。現在のZIPは各約2〜285KB）。
 
 更新手順（お試し版を差し替えたら必ずセットで行う）:
 
@@ -101,12 +101,16 @@ PC版ZIPの中身は、お試し版一式を `<slug>-pc/` フォルダに入れ�
 前提は「`public/<slug>/index.html` をファイルとして開くだけで遊べる」こと。
 ローカルサーバーや追加インストールが必要なものはZIP化しない。
 
-例外: 10BELOWはGodot Web版が約42MBあり、ファイルを開くだけでは起動できない
-（ローカルサーバーが必要）ため、PC版ZIPは用意していない。ストアでは
-`pc:""` / `pcSize:"ブラウザ版のみ"` とし、PCでは主ボタンが
-「ブラウザで遊ぶ」になってお試し版へ誘導する。将来GodotのWindows書き出し
-（.exe）でPC版を作る場合は、そのZIPを同じ `downloads/` 形式で置き、
-`pc` / `pcSize` を書き換えればよい（25MiBを超える場合は置き場所を再検討）。
+例外: 10BELOWはGodot Web版が約42MBあり、ZIPを展開してファイルを開くだけでは
+起動できない（ローカルサーバーが必要）ため、本体はZIPに入れていない。
+代わりに `scripts/build-pc-zips.mjs` の `LAUNCHER_GAMES` で、ブラウザ版
+（https://kirihara-games.kirihara7564.workers.dev/tenbelow/ ）を開く入口
+（index.html）だけを入れた `tenbelow-pc.zip`（約2KB）を作り、ストアでは
+他と同じ「PC版をダウンロード」＋「ブラウザでお試し」の2ボタンにそろえている。
+展開して index.html を開くとオンライン版が起動する（要インターネット）。
+将来GodotのWindows書き出し（.exe）でPC版を作る場合は、そのZIPを同じ
+`downloads/` 形式で置き、`pc` / `pcSize` を書き換えればよい
+（25MiBを超える場合は置き場所を再検討）。
 
 ## ゲームの追加手順
 
