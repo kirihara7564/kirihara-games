@@ -1765,9 +1765,11 @@ function startReplay(){
  const item=buildItem(G.item);item.position.set(0,2.0,-.05);item.scale.setScalar(.92);clone.add(item);
  scene.add(clone);
  if(G.player)G.player.visible=false;
- G.replay={clone,item,t:0,dur:G.hist[G.hist.length-1].t-G.hist[0].t,shattered:false,proMeshes:[]};
+ const mul=G.speedMul||1;
+ G.replay={clone,item,t:0,dur:G.hist[G.hist.length-1].t-G.hist[0].t,shattered:false,proMeshes:[],
+  mul,tailT:0};
  G.state='replay';
- showWarn('割れた瞬間リプレイ');
+ showWarn('割れた瞬間リプレイ'+(mul>1?'（'+mul+'倍速）':''));
 }
 function endReplay(){
  if(G.replay){scene.remove(G.replay.clone);
@@ -1795,7 +1797,11 @@ function update(dtRaw){
  }
  if(G.state==='replay'&&G.replay){
   const r=G.replay;
-  r.t+=dtRaw*.85; // slight slow motion; whole replay ends in about 3s
+  // Replay flows at the speed mode the run was played in: the normal
+  // mode keeps its slight slow motion (.85x, about 3s total), and the
+  // 2x/3x/5x modes scale that same rate by the mode multiplier.
+  const rate=.85*(r.mul||1);
+  r.t+=dtRaw*rate;
   const t0=G.hist[0].t,tt=t0+r.t;
   let a=G.hist[0],b=G.hist[G.hist.length-1];
   for(let i=0;i<G.hist.length-1;i++){if(G.hist[i].t<=tt&&G.hist[i+1].t>=tt){a=G.hist[i];b=G.hist[i+1];break;}}
@@ -1848,10 +1854,14 @@ function update(dtRaw){
   if(G.shake>0){G.shake-=dtRaw*1.6;
    camera.position.x+=(Math.random()-.5)*G.shake*.5;
    camera.position.y+=(Math.random()-.5)*G.shake*.5;}
-  if(r.t>=r.dur+.3)endReplay();
+  // Aftermath hold in real seconds: normal mode keeps the old .3/.85s,
+  // high-speed modes hold .45s so the shatter moment stays readable
+  // instead of flashing past with the sped-up motion.
+  if(r.shattered)r.tailT+=dtRaw;
+  if(r.shattered&&r.tailT>=((r.mul||1)>1?.45:.3/.85))endReplay();
   const vsR=viewShape();
   if(Math.abs(camera.fov-vsR.fovPlay)>.1){camera.fov=lerp(camera.fov,vsR.fovPlay,dtRaw*5);camera.updateProjectionMatrix();}
-  updateShards(dtRaw*.85);
+  updateShards(dtRaw*rate);
   return;
  }
  if(G.state==='count'){
