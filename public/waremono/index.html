@@ -31,11 +31,13 @@ canvas{display:block}
 .speedRow .lbl{font-size:13px;font-weight:900;color:#ffe9bd;text-shadow:0 1px 6px #000}
 .speedBtn,.durBtn{appearance:none;border:2px solid rgba(255,243,214,.55);background:rgba(0,0,0,.45);color:#ffe9bd;border-radius:999px;padding:7px 15px;font-size:14px;font-weight:900;cursor:pointer}
 .speedBtn.sel,.durBtn.sel{background:#ffb03a;color:#3a1e05;border-color:#ffb03a;box-shadow:0 4px 0 #b3541e}
+.durBtn{border-radius:16px;line-height:1.25;padding:5px 14px}
+.durBtn small{display:block;font-size:10px;font-weight:800;opacity:.85}
 #modeBadge{font-size:11px;font-weight:900;color:#ffb03a}
 .smallBtn{appearance:none;border:2px solid rgba(255,243,214,.6);background:rgba(0,0,0,.45);color:#ffe9bd;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:800;cursor:pointer}
 .howto{font-size:12.5px;color:#e8d9b8;text-shadow:0 1px 6px #000;text-align:center;line-height:1.6}
 @media (max-width:640px){#stageGrid{grid-template-columns:repeat(2,minmax(138px,1fr))}.stageBtn .nm{font-size:16px}}
-@media (max-height:500px){.panel{padding:4px 12px}.logo{font-size:38px}.tagline{font-size:12.5px;margin:2px 0 0}.speedRow{margin:2px 0 0;gap:6px}.speedBtn,.durBtn{padding:3px 11px;font-size:12.5px}#stageGrid{margin:5px 0 5px;gap:5px}.stageBtn{padding:4px 6px 3px}.stageBtn .nm{font-size:15px}.stageBtn .gk{min-height:0;font-size:10.5px}.stageBtn .carry,.stageBtn .best{font-size:10.5px;margin-top:1px}.howto{display:none}.smallBtn{padding:4px 12px;font-size:12px}}
+@media (max-height:500px){.panel{padding:4px 12px}.logo{font-size:38px}.tagline{font-size:12.5px;margin:2px 0 0}.speedRow{margin:2px 0 0;gap:6px}.speedBtn,.durBtn{padding:3px 11px;font-size:12.5px}.durBtn small{font-size:9px}#stageGrid{margin:5px 0 5px;gap:5px}.stageBtn{padding:4px 6px 3px}.stageBtn .nm{font-size:15px}.stageBtn .gk{min-height:0;font-size:10.5px}.stageBtn .carry,.stageBtn .best{font-size:10.5px;margin-top:1px}.howto{display:none}.smallBtn{padding:4px 12px;font-size:12px}}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
 #hudTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 14px;gap:10px}
@@ -153,10 +155,10 @@ canvas{display:block}
 <div id="title" class="panel">
   <div class="logo">ワレ<span class="crack">モノ</span></div>
   <div class="tagline">高額な割れ物を抱えて走れ。<b>割れたら終わり。</b></div>
-  <div class="speedRow"><span class="lbl">難易度（ワレモノの耐久）</span>
-    <button class="durBtn" data-dur="1">耐久1 むずかしい</button>
-    <button class="durBtn" data-dur="2">耐久2 ふつう</button>
-    <button class="durBtn" data-dur="3">耐久3 やさしい</button>
+  <div class="speedRow"><span class="lbl">運ぶ物</span>
+    <button class="durBtn" data-dur="1">匠の逸品<small>一撃で割れる</small></button>
+    <button class="durBtn" data-dur="2">特注品<small>ヒビ1回まで</small></button>
+    <button class="durBtn" data-dur="3">名品<small>ヒビ2回まで</small></button>
   </div>
   <div class="speedRow"><span class="lbl">速度モード</span>
     <button class="speedBtn" data-mul="1">通常</button>
@@ -222,7 +224,7 @@ function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catc
 if(![1,2,3].includes(save.durSel))save.durSel=2;
 /* Legacy best times were set with a random durability, so they cannot be
    compared fairly across the new difficulty choice. Keep them visible by
-   carrying them into the middle difficulty (耐久2) only where no 耐久2
+   carrying them into the middle grade (特注品) only where no 特注品
    record exists yet; the original keys are left untouched. */
 for(const k of Object.keys(save.best)){
  const m=/^(\d+)_(\d+)$/.exec(k);
@@ -282,8 +284,8 @@ const AudioSys={ctx:null,master:null,bgmTimer:null,step:0,stage:null,
 /* ---------- data ---------- */
 /* ---------- carry items: exactly 3 per stage, one per durability ----------
    The player picks the durability (difficulty) on the title screen, so
-   nothing is random: 耐久1 breaks on the first hit, 耐久2 cracks once,
-   耐久3 cracks twice. Each item is themed to its stage and its material
+   nothing is random: 匠の逸品 breaks on the first hit, 特注品 cracks once,
+   名品 cracks twice. Each item is themed to its stage and its material
    matches how sturdy it is (glass/ice/model = 1, ceramic/metal-framed = 2,
    stone/steel/metal = 3). */
 const ITEM_POOLS={
@@ -1449,8 +1451,12 @@ const G={state:'title',stageIdx:0,item:null,stage:null,
  time:0,invuln:0,slowmo:0,shake:0,wind:0,windT:0,runSeed:1,
  keys:{},dragDx:null,mouseX:null,hist:[],histT:0,replay:null,warned:new Set()};
 const fmtT=t=>t==null?'--.--':t.toFixed(2);
+/* Player-facing grade names for the internal durability values
+   (1=匠の逸品, 2=特注品, 3=名品). Internal values and save keys unchanged. */
+const DUR_NAMES={1:'匠の逸品',2:'特注品',3:'名品'};
+const durName=d=>DUR_NAMES[d]||DUR_NAMES[2];
 /* Best times are kept apart per speed mode AND per chosen durability:
-   clearing with 耐久3 is a different challenge from 耐久1, so the records
+   clearing with 名品 is a different challenge from 匠の逸品, so the records
    must not overwrite each other. */
 function bestKey(stageIdx,mul,dur){
  return stageIdx+'_'+(mul||G.speedMul||1)+'_d'+(dur||G.durSel||save.durSel||2);}
@@ -1608,7 +1614,7 @@ function startRun(stageIdx,forceItem){
  $('hud').classList.remove('hidden');$('touch').classList.remove('hidden');
  const b=$('stageBanner');
  b.querySelector('.b1').textContent=(stageIdx+1)+'. '+st.name;
- b.querySelector('.b2').textContent=st.gimmick+' ／ 運ぶ物：'+G.item.name+'（耐久'+G.item.dur+'）'+(G.speedMul>1?' ／ '+G.speedMul+'倍速モード':'');
+ b.querySelector('.b2').textContent=st.gimmick+' ／ 運ぶ物：'+G.item.name+'（'+durName(G.item.dur)+'）'+(G.speedMul>1?' ／ '+G.speedMul+'倍速モード':'');
  b.style.opacity=1;
  setTimeout(()=>{b.style.opacity=0;},1500);
  const sh=$('swipeHint');
@@ -1625,7 +1631,7 @@ function updateHudItem(){
  $('durPips').style.color=G.dur<=1?'#ff5347':'#8fe3ff';
  const best=bestOf(G.stageIdx);
  $('bestVal').textContent='ベスト '+fmtT(best);
- $('modeBadge').textContent='耐久'+G.maxDur+(G.speedMul>1?' ／ '+G.speedMul+'倍速モード':'');
+ $('modeBadge').textContent=durName(G.maxDur)+(G.speedMul>1?' ／ '+G.speedMul+'倍速モード':'');
 }
 function toTitle(){
  G.state='title';AudioSys.stopBgm();
@@ -1651,7 +1657,7 @@ function renderStageGrid(){
   const carry=itemForDur(st,save.durSel||2);
   b.innerHTML='<div class="no">STAGE '+(i+1)+(save.cleared[i]?' ✓':'')+'</div><div class="nm">'+st.name+'</div>'+
    '<div class="gk">'+st.gimmick+'</div>'+
-   '<div class="carry">運ぶ物：'+carry.name+'（耐久'+carry.dur+'）</div>'+
+   '<div class="carry">運ぶ物：'+carry.name+'（'+durName(carry.dur)+'）</div>'+
    '<div class="best'+(best==null?' none':'')+'">'+(best==null?'ベスト --.--':'ベスト '+fmtT(best)+' 秒')+'</div>';
   b.addEventListener('click',()=>{AudioSys.resume();AudioSys.click();startRun(i);});
   grid.appendChild(b);
@@ -1723,7 +1729,7 @@ function showResult(cleared,source){
   if(isNew)save.best[bestKey(G.stageIdx)]=+G.time.toFixed(2);
   save.cleared[G.stageIdx]=true;persist();
   $('resTitle').textContent='運び切った！';
-  $('resSub').textContent=G.item.name+'（'+G.item.price+'）を無事お届け。'+st.name+' クリア';
+  $('resSub').textContent=G.item.name+'（'+durName(G.item.dur)+'・'+G.item.price+'）を無事お届け。'+st.name+' クリア';
   $('resTime').textContent=fmtT(G.time)+' 秒';
   $('resTime').classList.remove('hidden');
   $('resRec').classList.toggle('hidden',!isNew);
@@ -1731,7 +1737,7 @@ function showResult(cleared,source){
   $('btnReplay').classList.add('hidden');
  }else{
   $('resTitle').textContent='割れた…';
-  $('resSub').textContent=G.item.name+'（'+G.item.price+'）が粉々に。'+(source?'原因：'+source:'')+
+  $('resSub').textContent=G.item.name+'（'+durName(G.item.dur)+'・'+G.item.price+'）が粉々に。'+(source?'原因：'+source:'')+
    ' ／ 残り '+Math.max(0,Math.round(st.len+G.z))+'m';
   $('resTime').classList.add('hidden');$('resRec').classList.add('hidden');
   $('btnNext').classList.add('hidden');
