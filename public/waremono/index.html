@@ -60,12 +60,12 @@ canvas{display:block}
 #stageBanner .b1{font-size:min(9vw,54px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.45),0 8px 26px rgba(0,0,0,.6)}
 #stageBanner .b2{font-size:min(4.4vw,20px);font-weight:800;color:#ffe9bd;text-shadow:0 2px 10px #000}
 /* ---------- touch buttons ---------- */
-#touch{position:fixed;inset:auto 0 0 0;z-index:12;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
-.tGroup{display:flex;gap:10px;align-items:flex-end}
-.tBtn{pointer-events:auto;appearance:none;width:66px;height:66px;border-radius:50%;border:3px solid rgba(255,243,214,.75);background:rgba(43,28,16,.55);color:#fff8ec;font-size:13px;font-weight:900;cursor:pointer;backdrop-filter:blur(2px)}
+#touch{position:fixed;inset:auto 0 0 0;z-index:12;display:flex;justify-content:flex-end;align-items:flex-end;padding:0 30px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+.tGroup{display:flex;gap:12px;align-items:flex-end}
+.tBtn{pointer-events:auto;appearance:none;width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,243,214,.75);background:rgba(43,28,16,.55);color:#fff8ec;font-size:14px;font-weight:900;cursor:pointer;backdrop-filter:blur(2px)}
 .tBtn:active,.tBtn.on{background:rgba(255,176,58,.75);color:#3a1e05}
-.tBtn.big{width:80px;height:80px;font-size:15px}
-.tBtn small{display:block;font-size:9.5px;font-weight:800;opacity:.85}
+.tBtn.big{width:90px;height:90px;font-size:16px}
+.tBtn small{display:block;font-size:10.5px;font-weight:800;opacity:.85}
 @media (hover:hover) and (pointer:fine){#touch{display:none}}
 /* ---------- result ---------- */
 #result{background:rgba(16,9,4,.45)}
@@ -110,9 +110,9 @@ canvas{display:block}
  #warn{font-size:min(6.4vw,40px);top:15%}
  #stageBanner{top:23%}
  #swipeHint{bottom:21%;max-width:92vw;white-space:normal;text-align:center;font-size:min(4.4vw,21px);line-height:1.45}
- #touch{padding:0 10px calc(14px + env(safe-area-inset-bottom))}
- .tBtn{width:62px;height:62px}
- .tBtn.big{width:76px;height:76px}
+ #touch{padding:0 26px calc(16px + env(safe-area-inset-bottom))}
+ .tBtn{width:72px;height:72px}
+ .tBtn.big{width:86px;height:86px}
  .card{padding:20px 18px;width:min(94vw,480px)}
  .bigBtn{padding:12px 18px;font-size:16px}
 }
@@ -144,10 +144,6 @@ canvas{display:block}
 </div>
 
 <div id="touch" class="hidden">
-  <div class="tGroup">
-    <button class="tBtn" id="btnLeft">◀<small>ひだり</small></button>
-    <button class="tBtn" id="btnRight">▶<small>みぎ</small></button>
-  </div>
   <div class="tGroup">
     <button class="tBtn" id="btnSlide">スライド<small>くぐる</small></button>
     <button class="tBtn big" id="btnJump">ジャンプ<small>とぶ</small></button>
@@ -2657,8 +2653,6 @@ function bindHold(id,on,off){
  el.addEventListener('pointerleave',end);
  el.addEventListener('pointercancel',end);
 }
-bindHold('btnLeft',()=>G.keys.left=true,()=>G.keys.left=false);
-bindHold('btnRight',()=>G.keys.right=true,()=>G.keys.right=false);
 bindHold('btnJump',()=>doJump());
 bindHold('btnSlide',()=>doSlide());
 // swipe anywhere on the screen (except buttons) to move left/right.
