@@ -94,3 +94,5 @@ wrangler.toml               … Worker設定（name / assets directory）
 - Cloudflareの有料プラン変更・支払い登録をしない（Workers Freeのみ）。
 - トークン・パスワード等の認証情報をコミットしない。
 - `wrangler.toml` の `name` を変えない（自動デプロイが壊れる）。
+
+- 自動デプロイ確認: 2026-12-30 に Workers Builds 連携の動作確認用コミットを行った。
