@@ -28,3 +28,13 @@ for (const file of walk(srcDir).filter((f) => f.endsWith(".b64"))) {
   decoded++;
 }
 console.log(`decode-assets: ${decoded} decoded, ${skipped} skipped (already present)`);
+
+// トップURL（public/index.html）はストア本体から自動生成する。
+// ストアの編集は public/store-40350add7d293fd2/index.html だけに行うこと
+// （トップ版はビルドのたびに上書き生成される。画像パスだけ付け替える）。
+const storeHtml = readFileSync(
+  join(outDir, "store-40350add7d293fd2", "index.html"), "utf8");
+writeFileSync(
+  join(outDir, "index.html"),
+  storeHtml.split('"assets/').join('"store-40350add7d293fd2/assets/'));
+console.log("decode-assets: public/index.html generated from store");

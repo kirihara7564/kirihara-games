@@ -2,12 +2,12 @@
 
 桐原が作ったゲームを配る「桐原ゲームストア」と、各ゲームの「ブラウザでお試し」版を
 Cloudflare Workers Free の静的アセット配信で公開しているリポジトリ。
-**このリポジトリは非公開（private）のままにすること。** ストアのURLは
-推測しにくいパスであることが前提のため、公開リポジトリにすると前提が崩れる。
+2026-12-30に桐原の決定で、サイトもこのリポジトリも完全公開にした。
 
-- ストアURL: https://kirihara-games.kirihara7564.workers.dev/store-40350add7d293fd2/
-  （推測しにくいパス＋noindex。パスワード認証ではない。URLを渡した相手が
-  さらに転送すれば開ける。パスは変更しないこと）
+- ストアURL: https://kirihara-games.kirihara7564.workers.dev/
+  （トップURL。検索エンジンに載ってもよい前提でnoindexは付けていない）
+- 旧ストアURL: https://kirihara-games.kirihara7564.workers.dev/store-40350add7d293fd2/
+  （以前配ったリンクが壊れないよう残してある。内容はトップと同じストア）
 - お試し版URL: https://kirihara-games.kirihara7564.workers.dev/<game>/
   （tamasurvivor / hanetama / darkdive / swingsky / yoru / velvetroyal / waremono）
 - Cloudflareは Workers Free のみ。有料プラン変更・支払い登録はしない。
@@ -23,7 +23,7 @@ Workers Builds の設定値（Cloudflareダッシュボード → Workers & Page
 
 | 項目 | 値 |
 |---|---|
-| Repository | `kirihara7564/kirihara-games`（private） |
+| Repository | `kirihara7564/kirihara-games`（public） |
 | Production branch | `main` |
 | Build command | `node scripts/decode-assets.mjs` |
 | Deploy command | `npx wrangler deploy` |
@@ -39,7 +39,9 @@ Workers Builds の設定値（Cloudflareダッシュボード → Workers & Page
 
 ```
 public/                     … そのまま配信される静的ファイル一式
-  store-40350add7d293fd2/   … ストア本体（index.html＋assets/）
+  index.html                … トップURLのストア（ビルド時にストア本体から自動生成。
+                              直接編集しないこと）
+  store-40350add7d293fd2/   … ストア本体（index.html＋assets/）。編集はこちら
   <game>/index.html         … 各ゲームのお試し版
 assets-src/                 … 画像のbase64保管場所（下記参照）
 scripts/decode-assets.mjs   … assets-src/*.b64 を public/ へ復元（ビルド時に実行）
@@ -65,6 +67,7 @@ wrangler.toml               … Worker設定（name / assets directory）
    （slugは英小文字。例: `public/horror/index.html` → `...workers.dev/horror/`）。
    単一HTMLで完結させるのが既存の流儀。外部ファイルが要る場合は同じフォルダに置く。
 2. ストアに載せる: `public/store-40350add7d293fd2/index.html` を編集する。
+   （トップURLの `public/index.html` はビルド時にここから自動生成される）
    - `var GAMES = [...]` に1件追加する。項目は既存をコピーして書き換える:
      `id`（短い英字）/ `name` / `genre` / `cats`（カテゴリ配列）/ `short`（一行説明）/
      `size`（APKサイズ表示）/ `orient`（画面向き）/ `apk`（Google DriveのAPKリンク）/
@@ -78,7 +81,7 @@ wrangler.toml               … Worker設定（name / assets directory）
 3. APKはGoogle Driveにアップロードし「リンクを知っている全員」共有にして、
    そのリンクを `apk` に書く（APK自体はこのリポジトリに入れない）。
 4. `main` へ push する。Workers Builds が自動デプロイするので、
-   数分後にストアURLとお試し版URLを開いて表示を確認する。
+   数分後にストアURL（トップ）とお試し版URLを開いて表示を確認する。
 
 ## ゲームの更新手順
 
@@ -90,7 +93,8 @@ wrangler.toml               … Worker設定（name / assets directory）
 
 ## やらないこと
 
-- リポジトリを公開（public）にしない。ストアのパスを変更・公開しない。
+- ストアの旧パス（`store-40350add7d293fd2/`）を消さない（配布済みリンクが壊れる）。
+  トップURLの `public/index.html` を直接編集しない（ビルド時に自動生成で上書きされる）。
 - Cloudflareの有料プラン変更・支払い登録をしない（Workers Freeのみ）。
 - トークン・パスワード等の認証情報をコミットしない。
 - `wrangler.toml` の `name` を変えない（自動デプロイが壊れる）。

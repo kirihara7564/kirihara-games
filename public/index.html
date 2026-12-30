@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="ja">
+<head><meta name="description" content="桐原が作ったゲームを配る桐原ゲームストア。ブラウザでお試しプレイと、Androidアプリ（APK）のダウンロードができます。">
+<link rel="canonical" href="https://kirihara-games.kirihara7564.workers.dev/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>桐原ゲームストア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff; --surface:#f0f4f9; --surface-2:#e9eef6; --pill:#eef2f7;
+  --ink:#1f1f1f; --sub:#5f6368; --faint:#80868b; --line:#e1e5ea;
+  --blue:#0b57d0; --blue-hover:#0842a0; --on-blue:#ffffff;
+  --tonal:#e8f0fe; --tonal-ink:#0b57d0;
+  --nav:#f0f4f9; --nav-pill:#c2e7ff; --nav-ink:#444746;
+  --shadow:0 1px 2px rgba(60,64,67,.16),0 6px 20px rgba(60,64,67,.10);
+  --shadow-soft:0 1px 3px rgba(60,64,67,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#131314; --surface:#1e1f20; --surface-2:#282a2c; --pill:#282a2c;
+    --ink:#e3e3e3; --sub:#c4c7c5; --faint:#9aa0a6; --line:#3c4043;
+    --blue:#a8c7fa; --blue-hover:#c2e7ff; --on-blue:#062e6f;
+    --tonal:#004a77; --tonal-ink:#c2e7ff;
+    --nav:#1e1f20; --nav-pill:#004a77; --nav-ink:#c4c7c5;
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 6px 20px rgba(0,0,0,.35);
+    --shadow-soft:0 1px 3px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:Roboto,"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+
+/* ---------- header: search + tabs ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg)}
+.topbar-inner{max-width:920px;margin:0 auto;padding:12px 20px 0}
+.search-bar{
+  display:flex;align-items:center;gap:12px;min-height:52px;
+  background:var(--surface);border-radius:999px;padding:6px 16px;
+}
+.search-icon{
+  flex:none;display:grid;place-items:center;color:var(--sub);
+}
+.search-bar input{
+  flex:1;min-width:0;border:0;background:none;color:var(--ink);
+  font:inherit;font-size:16px;outline:none;min-height:40px;padding:0;
+}
+.search-bar input::placeholder{color:var(--sub)}
+.top-tabs{
+  display:flex;margin-top:8px;border-bottom:1px solid var(--line);
+}
+.top-tab{
+  flex:1;position:relative;background:none;border:0;min-height:48px;
+  padding:12px 2px 13px;font-size:15px;font-weight:500;color:var(--sub);
+  white-space:nowrap;
+}
+.top-tab[aria-selected="true"]{color:var(--blue)}
+.top-tab[aria-selected="true"]::after{
+  content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:-1px;
+  width:min(64px,72%);height:4px;border-radius:4px 4px 0 0;background:var(--blue);
+}
+body.detail-open .topbar,body.detail-open .bottom-nav{display:none}
+
+.wrap{max-width:920px;margin:0 auto;padding:0 20px 118px}
+body.detail-open .wrap{padding-bottom:56px}
+
+/* ---------- featured ---------- */
+.featured{margin-top:20px}
+.featured-media{
+  border-radius:28px;overflow:hidden;box-shadow:var(--shadow);
+  background:var(--surface);
+}
+.featured-media img{display:block;width:100%;height:auto}
+.featured-app{
+  margin-top:12px;background:var(--surface);border-radius:24px;padding:16px;
+}
+.app-row-line{display:flex;align-items:center;gap:14px}
+.app-row-line .icon{width:56px;height:56px;border-radius:15px}
+.app-row-text{flex:1;min-width:0}
+.app-row-name{display:block;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-row-sub{display:block;color:var(--sub);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:10px 24px;border-radius:999px;border:0;
+  font-size:15px;font-weight:500;text-decoration:none;
+  transition:background .15s ease,transform .12s ease;
+}
+.btn:active{transform:scale(.98)}
+.btn-install{background:var(--blue);color:var(--on-blue)}
+.btn-install:hover{background:var(--blue-hover)}
+.btn-open{background:var(--blue);color:var(--on-blue);min-height:42px;padding:8px 20px;flex:none}
+.btn-open:hover{background:var(--blue-hover)}
+.btn-trial{background:var(--tonal);color:var(--tonal-ink)}
+
+/* ---------- sections & list ---------- */
+.section-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin:34px 0 8px;
+}
+.section-head h2,.page-head h2{margin:0;font-size:20px;font-weight:500;line-height:1.35}
+.section-head span{color:var(--sub);font-size:13px;flex:none}
+.page-head{margin:26px 0 6px}
+.page-head p{margin:6px 0 0;color:var(--sub);font-size:14px;line-height:1.7}
+.game-list{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+@media (min-width:720px){
+  .game-list.two-col{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+}
+.game-row{
+  display:flex;align-items:center;gap:16px;width:100%;min-width:0;text-align:left;
+  background:none;border:0;border-radius:20px;padding:12px 8px;min-height:92px;
+}
+.game-row:hover{background:var(--surface)}
+.game-row:active{background:var(--surface-2)}
+.rank{
+  flex:none;width:26px;text-align:center;font-size:17px;font-weight:500;color:var(--sub);
+}
+.icon{
+  flex:none;width:64px;height:64px;border-radius:18px;overflow:hidden;
+  box-shadow:var(--shadow-soft);background:var(--surface);
+}
+.icon img{display:block;width:100%;height:100%;object-fit:cover}
+.game-main{flex:1;min-width:0}
+.game-name{
+  display:block;font-size:16px;font-weight:500;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.game-sub{
+  display:block;color:var(--sub);font-size:13.5px;line-height:1.5;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.game-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.meta-pill{
+  font-size:12px;font-weight:500;color:var(--nav-ink);background:var(--pill);
+  border-radius:8px;padding:3px 9px;line-height:1.5;
+}
+.empty{padding:48px 16px;text-align:center;color:var(--sub);line-height:1.9;font-size:14.5px}
+
+/* ---------- category chips ---------- */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+.chip{
+  min-height:40px;padding:8px 18px;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  font-size:14px;font-weight:500;
+}
+.chip[aria-pressed="true"]{
+  background:var(--tonal);border-color:transparent;color:var(--tonal-ink);
+}
+
+/* ---------- guide ---------- */
+.guide-card{background:var(--surface);border-radius:28px;padding:22px 20px;margin-top:18px}
+.guide-card>p{margin:0 0 18px;color:var(--sub);line-height:1.75;font-size:14.5px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+@media (min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}}
+.steps li{display:flex;gap:13px;align-items:flex-start}
+.step-num{
+  flex:none;width:32px;height:32px;border-radius:50%;background:var(--nav-pill);
+  color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:14px;
+}
+@media (prefers-color-scheme:dark){.step-num{color:var(--tonal-ink)}}
+.steps b{display:block;font-weight:500;margin-bottom:3px}
+.steps span{color:var(--sub);font-size:13.5px;line-height:1.7}
+.guide-card .note{
+  margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);
+  color:var(--sub);font-size:13.5px;line-height:1.8;
+}
+.info-rows{margin-top:10px}
+.info-row{
+  display:flex;justify-content:space-between;gap:20px;padding:15px 4px;
+  border-bottom:1px solid var(--line);font-size:14.5px;
+}
+.info-row dt{color:var(--sub)}
+.info-row dd{margin:0;font-weight:500;text-align:right}
+footer{margin-top:40px;text-align:center;color:var(--faint);font-size:13px;line-height:1.9}
+
+/* ---------- bottom nav ---------- */
+.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--nav);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.bottom-nav-inner{
+  max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);
+  padding:8px 12px 10px;
+}
+.nav-item{
+  background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;
+  min-height:58px;padding:2px 0 0;color:var(--nav-ink);font-size:12px;font-weight:500;
+}
+.nav-icon{
+  width:58px;height:32px;border-radius:999px;display:grid;place-items:center;
+  transition:background .15s ease;
+}
+.nav-item[aria-current="page"]{color:var(--blue)}
+.nav-item[aria-current="page"] .nav-icon{background:var(--nav-pill)}
+@media (min-width:720px){
+  .bottom-nav{background:transparent;pointer-events:none}
+  .bottom-nav-inner{
+    pointer-events:auto;background:var(--nav);border-radius:28px;
+    margin-bottom:16px;box-shadow:var(--shadow);max-width:560px;
+  }
+}
+
+/* ---------- detail ---------- */
+.detail{display:none}
+.detail.open{display:block}
+.list-view.hidden{display:none}
+.detail-top{display:flex;align-items:center;padding:14px 0 4px}
+.back-btn{
+  width:48px;height:48px;border-radius:50%;background:none;border:0;
+  display:grid;place-items:center;color:var(--ink);margin-left:-12px;
+}
+.back-btn:hover{background:var(--surface)}
+.detail-head{display:flex;gap:18px;align-items:center;margin:14px 0 4px}
+.detail-head .icon{width:76px;height:76px;border-radius:20px}
+.detail-head h1{margin:0;font-size:25px;font-weight:500;line-height:1.3}
+.detail-head .dev{color:var(--blue);font-weight:500;font-size:14.5px;margin-top:5px}
+.detail-head .genre{color:var(--sub);font-size:13.5px;margin-top:3px}
+.stat-row{
+  display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 4px;
+  padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.stat{padding:0 4px;text-align:center;min-width:0}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat b{display:block;font-size:14.5px;font-weight:500;white-space:nowrap}
+.stat span{color:var(--sub);font-size:12px;display:block;margin-top:3px}
+.detail-actions{display:grid;gap:10px;margin:20px 0 6px}
+@media (min-width:560px){.detail-actions{grid-template-columns:1fr 1fr}}
+.detail-actions .btn{width:100%}
+.detail h2{font-size:19px;font-weight:500;margin:34px 0 12px}
+.detail .about{line-height:1.9;font-size:15px;margin:0}
+.shots{
+  display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:20px;
+  margin:0 -20px;padding:4px 20px 10px;scrollbar-width:none;
+}
+.shots::-webkit-scrollbar{display:none}
+.shot{
+  flex:none;width:min(80vw,500px);aspect-ratio:16/9;border-radius:20px;
+  overflow:hidden;position:relative;scroll-snap-align:start;background:var(--surface);
+  box-shadow:var(--shadow-soft);
+}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+figure.shot{margin:0}
+.howto{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.howto li{
+  display:flex;gap:13px;align-items:flex-start;background:var(--surface);
+  border-radius:20px;padding:16px;line-height:1.8;font-size:14.5px;
+}
+.howto .dot{
+  flex:none;width:28px;height:28px;border-radius:50%;background:var(--nav-pill);
+  color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:13px;
+}
+@media (prefers-color-scheme:dark){.howto .dot{color:var(--tonal-ink)}}
+.install-box{background:var(--surface);border-radius:24px;padding:20px}
+.install-box ol{margin:0;padding-left:22px;line-height:2.05;font-size:14.5px}
+.install-box .note{margin:14px 0 0;color:var(--sub);font-size:13.5px;line-height:1.85}
+@media (prefers-reduced-motion:reduce){
+  .btn,.nav-icon{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="search-bar">
+      <span class="search-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M15.8 15.8 21 21"/></svg></span>
+      <input id="searchInput" type="search" placeholder="ゲームを検索" aria-label="ゲームを検索">
+    </div>
+    <nav class="top-tabs" role="tablist" aria-label="ストアのタブ">
+      <button type="button" class="top-tab" role="tab" data-tab="recommend" aria-selected="true">おすすめ</button>
+      <button type="button" class="top-tab" role="tab" data-tab="ranking" aria-selected="false">ランキング</button>
+      <button type="button" class="top-tab" role="tab" data-tab="category" aria-selected="false">カテゴリ</button>
+      <button type="button" class="top-tab" role="tab" data-tab="guide" aria-selected="false">ガイド</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="list-view" id="listView">
+
+    <section data-panel="recommend" aria-label="おすすめ">
+      <div class="featured">
+        <div class="featured-media">
+          <img src="store-40350add7d293fd2/assets/tamasurvivor-play.jpg" alt="タマサバイバーのプレイ画面" width="960" height="540">
+        </div>
+        <div class="featured-app">
+          <div class="app-row-line">
+            <span class="icon"><img src="store-40350add7d293fd2/assets/tamasurvivor.png" alt="タマサバイバーのアイコン" width="192" height="192"></span>
+            <span class="app-row-text">
+              <span class="app-row-name">タマサバイバー</span>
+              <span class="app-row-sub">サバイバルアクション ・ 無料</span>
+            </span>
+            <button class="btn btn-open" type="button" data-open="tama">開く</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>おすすめのゲーム</h2>
+        <span id="recommendCount"></span>
+      </div>
+      <div class="game-list two-col" id="recommendList"></div>
+    </section>
+
+    <section data-panel="ranking" aria-label="ランキング" hidden>
+      <div class="page-head">
+        <h2>ランキング</h2>
+        <p>桐原のおすすめ順です。迷ったら上からどうぞ。</p>
+      </div>
+      <div class="game-list" id="rankingList"></div>
+    </section>
+
+    <section data-panel="category" aria-label="カテゴリ" hidden>
+      <div class="page-head">
+        <h2>カテゴリ</h2>
+        <p>遊びたいジャンルから選べます。</p>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="ジャンルで絞り込む"></div>
+      <div class="section-head" style="margin-top:14px">
+        <h2 id="categoryTitle">すべてのゲーム</h2>
+        <span id="categoryCount"></span>
+      </div>
+      <div class="game-list two-col" id="categoryList"></div>
+      <div class="empty" id="categoryEmpty" hidden>このカテゴリのゲームはまだありません。</div>
+    </section>
+
+    <section data-panel="search" aria-label="検索" hidden>
+      <div class="page-head">
+        <h2 id="searchTitle">ゲームを検索</h2>
+        <p id="searchSub">名前やジャンルで探せます。</p>
+      </div>
+      <div class="game-list two-col" id="searchList" style="margin-top:14px"></div>
+      <div class="empty" id="searchEmpty" hidden>見つかりませんでした。<br>別の言葉で探してみてください。</div>
+    </section>
+
+    <section data-panel="guide" aria-label="ガイド" hidden>
+      <div class="page-head">
+        <h2>インストールのしかた</h2>
+        <p>このストアのゲームはAndroid専用です。各ゲームの「インストール」ボタンからAPKファイルをダウンロードして入れます。</p>
+      </div>
+      <div class="guide-card">
+        <ol class="steps">
+          <li><span class="step-num">1</span><div><b>ダウンロード</b><span>ゲームの詳細画面で「インストール」を押すと、Google Driveのページが開きます。そこからAPKファイルをダウンロードしてください。</span></div></li>
+          <li><span class="step-num">2</span><div><b>ファイルを開く</b><span>ダウンロードが終わったら、そのファイル（〜.apk）をタップして開きます。</span></div></li>
+          <li><span class="step-num">3</span><div><b>インストール</b><span>「インストール」を押せば完了です。ホーム画面にアイコンが増えます。</span></div></li>
+        </ol>
+        <p class="note">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。これはGoogle Play以外からアプリを入れる時に必ず出る確認です。iPhone（iOS）には対応していません。</p>
+      </div>
+      <div class="section-head"><h2>このストアについて</h2></div>
+      <dl class="info-rows">
+        <div class="info-row"><dt>開発者</dt><dd>桐原</dd></div>
+        <div class="info-row"><dt>価格</dt><dd>すべて無料</dd></div>
+        <div class="info-row"><dt>対応OS</dt><dd>Android</dd></div>
+        <div class="info-row"><dt>ゲーム</dt><dd>7本</dd></div>
+      </dl>
+    </section>
+
+    <footer>
+      桐原ゲームストア<br>
+      自分で作ったゲームを配るための、小さなストアです。
+    </footer>
+  </div>
+
+  <section class="detail" id="detailView" aria-label="ゲーム詳細"></section>
+</main>
+
+<nav class="bottom-nav" aria-label="メインナビゲーション">
+  <div class="bottom-nav-inner">
+    <button type="button" class="nav-item" data-nav="recommend" aria-current="page">
+      <span class="nav-icon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4.5 4.5 0 0 1 4.4 5.6l-.7 2.7a2.6 2.6 0 0 1-4.5 1.2L15 15.8H9l-1.7 1.7a2.6 2.6 0 0 1-4.5-1.2l-.7-2.7A4.5 4.5 0 0 1 6.5 8z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.2" r=".6" fill="currentColor"/><circle cx="18" cy="13.4" r=".6" fill="currentColor"/></svg></span>
+      ゲーム
+    </button>
+    <button type="button" class="nav-item" data-nav="search">
+      <span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M15.8 15.8 21 21"/></svg></span>
+      検索
+    </button>
+    <button type="button" class="nav-item" data-nav="category">
+      <span class="nav-icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg></span>
+      カテゴリ
+    </button>
+    <button type="button" class="nav-item" data-nav="guide">
+      <span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7z"/><path d="M5 18V4.5"/><path d="M19 18v3H6.7A1.7 1.7 0 0 1 5 19.3"/></svg></span>
+      ガイド
+    </button>
+  </div>
+</nav>
+
+<script>
+var ICONS = {
+tama: '<img src="store-40350add7d293fd2/assets/tamasurvivor.png" alt="タマサバイバーのアイコン" width="192" height="192">',
+hanetama: '<img src="store-40350add7d293fd2/assets/hanetama.png" alt="はねタマのアイコン" width="192" height="192">',
+darkdive: '<img src="store-40350add7d293fd2/assets/darkdive.png" alt="ダークダイブのアイコン" width="192" height="192">',
+swing: '<img src="store-40350add7d293fd2/assets/swingsky.png" alt="SWING SKYのアイコン" width="192" height="192">',
+yoru: '<img src="store-40350add7d293fd2/assets/yoru.png" alt="YORUのアイコン" width="192" height="192">',
+velvet: '<img src="store-40350add7d293fd2/assets/velvetroyal.png" alt="VELVET ROYALのアイコン" width="192" height="192">',
+waremono: '<img src="store-40350add7d293fd2/assets/waremono.png" alt="ワレモノのアイコン" width="192" height="192">'
+};
+
+var SHOTS = {
+tama: [["store-40350add7d293fd2/assets/tamasurvivor-play.jpg","タマサバイバーのプレイ画面"],["store-40350add7d293fd2/assets/tamasurvivor-title.jpg","タマサバイバーのタイトル画面"]],
+hanetama: [["store-40350add7d293fd2/assets/hanetama-play.jpg","はねタマのプレイ画面"],["store-40350add7d293fd2/assets/hanetama-title.jpg","はねタマのタイトル画面"]],
+darkdive: [["store-40350add7d293fd2/assets/darkdive-play.jpg","ダークダイブのプレイ画面"],["store-40350add7d293fd2/assets/darkdive-title.jpg","ダークダイブのタイトル画面"]],
+swing: [["store-40350add7d293fd2/assets/swingsky-play.jpg","SWING SKYのプレイ画面"],["store-40350add7d293fd2/assets/swingsky-title.jpg","SWING SKYのタイトル画面"]],
+yoru: [["store-40350add7d293fd2/assets/yoru-play.jpg","YORUのプレイ画面"],["store-40350add7d293fd2/assets/yoru-title.jpg","YORUのタイトル画面"]],
+velvet: [["store-40350add7d293fd2/assets/velvetroyal-play.jpg","VELVET ROYALのプレイ画面"],["store-40350add7d293fd2/assets/velvetroyal-title.jpg","VELVET ROYALのタイトル画面"]],
+waremono: [["store-40350add7d293fd2/assets/waremono-play.jpg","ワレモノ 商店街ステージ"],["store-40350add7d293fd2/assets/waremono-stage1.jpg","ワレモノ 美術館ステージ"],["store-40350add7d293fd2/assets/waremono-stage3.jpg","ワレモノ 雪山ステージ"],["store-40350add7d293fd2/assets/waremono-stage6.jpg","ワレモノ 神社ステージ"],["store-40350add7d293fd2/assets/waremono-title.jpg","ワレモノのタイトル画面"]]
+};
+
+var GAMES = [
+{
+  id:"tama", name:"タマサバイバー", genre:"サバイバルアクション", cats:["アクション"],
+  short:"青い光核で影の群れから生き延びるサバイバルアクション",
+  size:"約0.13MB", orient:"指定なし",
+  apk:"https://drive.google.com/file/d/1_q0UvZh2Vvk0hbx9zNpbWFxqye8kDytU/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/tamasurvivor/",
+  about:"青く光るタマを操作して、四方から押し寄せる影の群れをかわしながら生き延びるサバイバルアクションです。敵を倒してレベルアップすると、3つの強化から1つを選んでどんどん強くなれます。強化の組み合わせで戦い方が変わるので、毎回ちがうビルドを試せます。節目にはボスも登場。遊び方のちがう3つのモードで、短時間でもじっくりでも楽しめます。",
+  howto:["PCではマウスで矢印の向きを操作してタマを動かし、スマホではドラッグで動かして、影の群れをかわしながら攻撃で倒していきます。","レベルアップしたら3択の強化から1つを選んで、自分の戦い方を作ります。","ボスを倒して、できるだけ長く生き延びましょう。モードを変えるとルールも変わります。"]
+},
+{
+  id:"hanetama", name:"はねタマ", genre:"パズルアクション", cats:["パズル","アクション"],
+  short:"壁で跳ね返る弾で敵を倒すパズルアクション。全12ステージ",
+  size:"約0.04MB", orient:"指定なし",
+  apk:"https://drive.google.com/file/d/114q8u2EPhc8bXspPsBSFvz8RssTNHZXP/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/hanetama/",
+  about:"弾はまっすぐ飛ぶだけではありません。壁で跳ね返る軌道を読み切って、敵をまとめて倒すパズルアクションです。照準の軌道が見えるので、「この角度なら跳ね返ってあの敵に当たる」という一手が気持ちよく決まります。全12ステージ、進むほど配置が意地悪になっていきます。",
+  howto:["照準を動かして、弾の跳ね返る軌道を確認します。","角度が決まったら発射。壁の反射を使って、直接狙えない敵も倒せます。","決められた弾数の中で全ての敵を倒せばステージクリアです。"]
+},
+{
+  id:"darkdive", name:"ダークダイブ", genre:"ローグライク", cats:["ローグライク"],
+  short:"灯りの視界で暗闇のダンジョンを探索するローグライク。全5階層",
+  size:"約0.18MB", orient:"横画面専用",
+  apk:"https://drive.google.com/file/d/1ZXXRJbVurTMnFyWENkZzYip9xXwwYZYy/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/darkdive/",
+  about:"真っ暗なダンジョンを、灯りの届く範囲だけを頼りに進むローグライクです。見えない先に何がいるか分からない緊張感の中、アイテムを拾い、敵をかわし、階段を探して深く潜っていきます。全5階層。横画面専用なので、スマホを横に持って遊んでください。",
+  howto:["灯りの視界の中でダンジョンを探索し、階段を見つけて下の階へ進みます。","暗闇の先には敵が潜んでいます。近づく前に気づけるかが生死を分けます。","アイテムを集めて備え、最深部を目指しましょう。","宝箱や泉、階段に近づくと操作案内が出ます。PCはEキー、スマホは表示されたボタンで調べられます。"]
+},
+{
+  id:"swing", name:"SWING SKY", genre:"横スクロールアクション", cats:["アクション"],
+  short:"ワイヤーで振り子移動する2D横スクロールアクション。全10ステージ",
+  size:"約0.14MB", orient:"指定なし",
+  apk:"https://drive.google.com/file/d/1Mq9v1g264CoFJRReGUT5xTAqDMxfCWBZ/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/swingsky/",
+  about:"ワイヤーを引っかけて、振り子の勢いで空を渡っていく2D横スクロールアクションです。振れ幅と離すタイミングで飛距離が決まるので、うまく決まると一気にステージを駆け抜けられます。全10ステージ、後半は仕掛けも増えて手応え十分です。",
+  howto:["ワイヤーを引っかけて振り子のように振れ、勢いをつけます。","一番勢いのついたところで離すと、大きく飛び出せます。","落下や障害物を避けて、ゴールを目指しましょう。"]
+},
+{
+  id:"yoru", name:"YORU", genre:"3Dドライビング", cats:["3D"],
+  short:"夜の街を、ただ走る3Dドライビング",
+  size:"約0.35MB", orient:"横画面専用",
+  apk:"https://drive.google.com/file/d/1aMDokwnBrHK3DhQwusZOwjX3m6yqb5C7/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/yoru/",
+  about:"勝ち負けも制限時間もありません。夜の街を車でただ走る、それだけの3Dドライビングゲームです。ネオンの明かりと静かな通りを眺めながら、気の向くままに走ってください。横画面専用です。",
+  howto:["アクセルで走り出し、ハンドルで夜の街を進みます。","視点を切り替えて、街の景色を楽しめます。","目的はありません。好きなだけ走って、好きなところで終わってください。"]
+},
+{
+  id:"velvet", name:"VELVET ROYAL", genre:"テキサスホールデム", cats:["3D","オンライン"],
+  short:"本格3Dテキサスホールデム。CPU対戦とオンライン対戦",
+  size:"約0.31MB", orient:"横画面",
+  apk:"https://drive.google.com/file/d/1VQQKD9Gns7_0PT3YV_FaInxxS7ml6-Mx/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/velvetroyal/",
+  about:"3Dの卓で遊ぶ、本格テキサスホールデムです。CPU相手にじっくり練習することも、ルーム番号やQRコードで家族・友人とオンライン対戦することもできます。フレンド機能やチャットも入っているので、集まってワイワイ遊ぶのに向いています。実マネー・課金・広告はありません。横画面で遊んでください。",
+  howto:["手札2枚と場のカード5枚で、強い役を作ってチップを賭け合います。","まずはCPU対戦でルールを覚えるのがおすすめです。","慣れたらルームを作って、番号やQRコードを送れば友達と対戦できます。"]
+},
+{
+  id:"waremono", name:"ワレモノ", genre:"3Dアクション", cats:["3D","アクション"],
+  short:"高額な割れ物を抱えて走る3Dアクション。全6ステージ",
+  size:"約0.24MB", orient:"縦横両対応",
+  apk:"https://drive.google.com/file/d/1UaRXd81KqdSM7Cce3VKj3j5_3QU4xun8/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/waremono/",
+  about:"割れ物を抱えたまま自動で走り、障害物や敵を避けてゴールまで運ぶ3Dアクションです。運ぶ物の格は匠の逸品・特注品・名品から選べ、格が高いほど割れやすい代わりに挑みがいがあります。全6ステージ、美術館や雪山など景色もギミックも変わり、道幅も細くなったり広くなったりします。速度モードは通常・2倍・3倍・5倍速で、割れた瞬間のリプレイも同じ速さで流れます。橙の矢印パッドで加速、青い輪パッドで大ジャンプもできます。縦画面でも横画面でも遊べます。",
+  howto:["操作はスマホがスワイプ／タップ、PCがマウス移動と左クリック（ジャンプ）・右クリック（スライディング）です。","自動で走るので、障害物と敵を避けて割れ物をゴールまで運びます。ぶつかって割れたら終了です。","運ぶ物の格はタイトル画面で選べます（匠の逸品＝一撃／特注品＝ヒビ1回／名品＝ヒビ2回まで）。","イノシシやカッパなどの警告が出たら、横へ逃げるかジャンプでかわしましょう。","橙の矢印パッドを踏むと少しの間加速し、青い輪パッドを踏むと大ジャンプします。"]
+}
+];
+
+
+var CATS = ["すべて","アクション","パズル","ローグライク","3D","オンライン"];
+var activeCat = "すべて";
+var activeTab = "recommend";
+var lastTab = "recommend";
+var query = "";
+var listScrollY = 0;
+
+var listView = document.getElementById("listView");
+var detailView = document.getElementById("detailView");
+var searchInput = document.getElementById("searchInput");
+
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+
+function rowHTML(g, rank){
+  var pills = '<span class="meta-pill">無料 ・ '+esc(g.size)+'</span>';
+  if(g.orient!=="指定なし") pills += '<span class="meta-pill">'+esc(g.orient)+'</span>';
+  return '<button type="button" class="game-row" data-open="'+g.id+'" aria-label="'+esc(g.name)+'の詳細を見る">'
+    + (rank ? '<span class="rank">'+rank+'</span>' : '')
+    + '<span class="icon">'+ICONS[g.id]+'</span>'
+    + '<span class="game-main"><span class="game-name">'+esc(g.name)+'</span>'
+    + '<span class="game-sub">'+esc(g.genre)+' ・ '+esc(g.short)+'</span>'
+    + '<span class="game-meta">'+pills+'</span></span>'
+    + '</button>';
+}
+
+function renderRecommend(){
+  document.getElementById("recommendCount").textContent = GAMES.length + "本";
+  document.getElementById("recommendList").innerHTML = GAMES.map(function(g){return rowHTML(g);}).join("");
+}
+
+function renderRanking(){
+  document.getElementById("rankingList").innerHTML = GAMES.map(function(g,i){return rowHTML(g,i+1);}).join("");
+}
+
+function renderChips(){
+  var box = document.getElementById("chips");
+  box.innerHTML = CATS.map(function(c){
+    return '<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(c===activeCat)+'">'+c+'</button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".chip"), function(btn){
+    btn.addEventListener("click", function(){
+      activeCat = btn.getAttribute("data-cat");
+      renderChips(); renderCategory();
+    });
+  });
+}
+
+function renderCategory(){
+  var games = GAMES.filter(function(g){
+    return activeCat==="すべて" || g.cats.indexOf(activeCat)>=0;
+  });
+  document.getElementById("categoryTitle").textContent =
+    activeCat==="すべて" ? "すべてのゲーム" : activeCat;
+  document.getElementById("categoryCount").textContent = games.length + "本";
+  document.getElementById("categoryEmpty").hidden = games.length>0;
+  document.getElementById("categoryList").innerHTML = games.map(function(g){return rowHTML(g);}).join("");
+}
+
+function renderSearch(){
+  var q = query.trim().toLowerCase();
+  var games = GAMES.filter(function(g){
+    return !q || (g.name+" "+g.genre+" "+g.short).toLowerCase().indexOf(q)>=0;
+  });
+  document.getElementById("searchTitle").textContent =
+    q ? "「"+query.trim()+"」の検索結果" : "ゲームを検索";
+  document.getElementById("searchSub").textContent =
+    q ? games.length + "本見つかりました" : "名前やジャンルで探せます。まずはすべてのゲームです。";
+  document.getElementById("searchEmpty").hidden = games.length>0;
+  document.getElementById("searchList").innerHTML = games.map(function(g){return rowHTML(g);}).join("");
+}
+
+function setTab(tab, scroll){
+  if(tab!=="search") lastTab = tab;
+  activeTab = tab;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-panel]"), function(panel){
+    panel.hidden = panel.getAttribute("data-panel")!==tab;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".top-tab"), function(btn){
+    btn.setAttribute("aria-selected", btn.getAttribute("data-tab")===tab ? "true" : "false");
+  });
+  var navTab = tab==="ranking" ? "recommend" : tab;
+  Array.prototype.forEach.call(document.querySelectorAll(".nav-item"), function(btn){
+    if(btn.getAttribute("data-nav")===navTab) btn.setAttribute("aria-current","page");
+    else btn.removeAttribute("aria-current");
+  });
+  if(scroll!==false) window.scrollTo(0,0);
+}
+
+Array.prototype.forEach.call(document.querySelectorAll(".top-tab"), function(btn){
+  btn.addEventListener("click", function(){ setTab(btn.getAttribute("data-tab")); });
+});
+Array.prototype.forEach.call(document.querySelectorAll(".nav-item"), function(btn){
+  btn.addEventListener("click", function(){
+    var tab = btn.getAttribute("data-nav");
+    setTab(tab);
+    if(tab==="search") searchInput.focus({preventScroll:true});
+  });
+});
+
+searchInput.addEventListener("input", function(e){
+  query = e.target.value;
+  renderSearch();
+  if(query.trim()){
+    if(activeTab!=="search") setTab("search", false);
+  }else if(activeTab==="search"){
+    setTab(lastTab, false);
+  }
+});
+
+document.addEventListener("click", function(e){
+  var btn = e.target.closest ? e.target.closest("[data-open]") : null;
+  if(btn) openDetail(btn.getAttribute("data-open"), true);
+});
+
+function trialButton(g){
+  return '<a class="btn btn-trial" href="'+g.trial+'" target="_blank" rel="noopener">ブラウザでお試し</a>';
+}
+
+function openDetail(id, push){
+  var g = null;
+  GAMES.forEach(function(x){ if(x.id===id) g=x; });
+  if(!g) return;
+  if(!detailView.classList.contains("open")) listScrollY = window.scrollY;
+  var howto = g.howto.map(function(h,i){
+    return '<li><span class="dot">'+(i+1)+'</span><span>'+esc(h)+'</span></li>';
+  }).join("");
+  var others = GAMES.filter(function(x){return x.id!==g.id;})
+    .map(function(x){return rowHTML(x);}).join("");
+  detailView.innerHTML =
+    '<div class="detail-top"><button type="button" class="back-btn" id="backBtn" aria-label="一覧に戻る">'
+    + '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button></div>'
+    + '<div class="detail-head"><span class="icon">'+ICONS[g.id]+'</span><div>'
+    + '<h1 tabindex="-1" id="detailTitle">'+esc(g.name)+'</h1>'
+    + '<div class="dev">桐原</div>'
+    + '<div class="genre">'+esc(g.genre)+' ・ 無料</div></div></div>'
+    + '<div class="stat-row">'
+    + '<div class="stat"><b>無料</b><span>価格</span></div>'
+    + '<div class="stat"><b>'+esc(g.size)+'</b><span>サイズ</span></div>'
+    + '<div class="stat"><b>'+esc(g.orient)+'</b><span>画面向き</span></div>'
+    + '<div class="stat"><b>Android</b><span>対応OS</span></div>'
+    + '</div>'
+    + '<div class="detail-actions">'
+    + '<a class="btn btn-install" href="'+g.apk+'" target="_blank" rel="noopener">インストール</a>'
+    + trialButton(g)
+    + '</div>'
+    + '<h2>ゲームイメージ</h2><div class="shots">'
+    + SHOTS[g.id].map(function(sh){
+        return '<figure class="shot"><img src="'+sh[0]+'" alt="'+esc(sh[1])+'" width="960" height="540" loading="lazy"></figure>';
+      }).join("")
+    + '</div>'
+    + '<h2>このゲームについて</h2><p class="about">'+esc(g.about)+'</p>'
+    + '<h2>遊び方</h2><ul class="howto">'+howto+'</ul>'
+    + '<h2>インストールのしかた</h2><div class="install-box"><ol>'
+    + '<li>上の「インストール」を押すと、Google Driveのページが開きます。</li>'
+    + '<li>そこからAPKファイルをダウンロードします。</li>'
+    + '<li>ダウンロードしたファイル（〜.apk）をタップして開きます。</li>'
+    + '<li>「インストール」を押せば完了です。</li></ol>'
+    + '<p class="note">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。Google Play以外からアプリを入れる時に必ず出る確認です。このゲームはAndroid専用で、iPhone（iOS）には対応していません。'
+    + (g.trial ? 'まずは「ブラウザでお試し」で遊んでみて、気に入ったらインストールするのがおすすめです。' : '')
+    + '</p></div>'
+    + '<h2>アプリ情報</h2><dl class="info-rows">'
+    + '<div class="info-row"><dt>開発者</dt><dd>桐原</dd></div>'
+    + '<div class="info-row"><dt>ジャンル</dt><dd>'+esc(g.genre)+'</dd></div>'
+    + '<div class="info-row"><dt>価格</dt><dd>無料</dd></div>'
+    + '<div class="info-row"><dt>サイズ</dt><dd>'+esc(g.size)+'</dd></div>'
+    + '<div class="info-row"><dt>対応OS</dt><dd>Android</dd></div>'
+    + '<div class="info-row"><dt>画面向き</dt><dd>'+esc(g.orient)+'</dd></div>'
+    + '</dl>'
+    + '<h2>ほかのゲーム</h2><div class="game-list two-col">'+others+'</div>';
+  listView.classList.add("hidden");
+  detailView.classList.add("open");
+  document.body.classList.add("detail-open");
+  window.scrollTo(0,0);
+  document.getElementById("backBtn").addEventListener("click", function(){
+    if(location.hash){ history.back(); } else { showList(); }
+  });
+  if(push && location.hash !== "#"+id){
+    try{ history.pushState(null,"","#"+id); }catch(e){ location.hash = id; }
+  }
+  var t = document.getElementById("detailTitle");
+  if(t) t.focus({preventScroll:true});
+}
+
+function showList(){
+  detailView.classList.remove("open");
+  detailView.innerHTML = "";
+  listView.classList.remove("hidden");
+  document.body.classList.remove("detail-open");
+  window.scrollTo(0, listScrollY);
+}
+
+window.addEventListener("hashchange", function(){
+  var id = location.hash.replace("#","");
+  if(id){ openDetail(id, false); }
+  else if(detailView.classList.contains("open")){ showList(); }
+});
+
+renderRecommend();
+renderRanking();
+renderChips();
+renderCategory();
+renderSearch();
+if(location.hash){ openDetail(location.hash.replace("#",""), false); }
+</script>
+</body>
+</html>
