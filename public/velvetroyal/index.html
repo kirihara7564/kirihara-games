@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>VELVET ROYAL - 3Dテキサスホールデム</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="scene"></div>
+<div id="vignette"></div>
+
+<!-- seat labels (projected from 3D) -->
+<div id="seat-labels"></div>
+
+<!-- top bar -->
+<header id="topbar" class="hidden">
+  <div class="brand">♠ VELVET ROYAL</div>
+  <div id="table-info">
+    <span id="mode-label">ソロプレイ</span>
+    <span id="blinds-label">ブラインド 50 / 100</span>
+    <span id="hand-label">ハンド #1</span>
+  </div>
+  <div id="pot-display">ポット <strong id="pot-amount">0</strong></div>
+  <div class="top-buttons">
+    <button id="btn-guide" class="icon-btn" title="ガイド">？</button>
+    <button id="btn-chat" class="icon-btn" title="チャット">💬</button>
+    <button id="btn-sound" class="icon-btn" title="サウンド">🔊</button>
+    <button id="btn-menu" class="icon-btn" title="メニュー">☰</button>
+  </div>
+</header>
+
+<!-- street / result banner -->
+<div id="banner" class="hidden"><div id="banner-main"></div><div id="banner-sub"></div></div>
+
+<!-- hero status + guide hint -->
+<div id="hero-panel" class="hidden">
+  <div id="hero-name">あなた</div>
+  <div id="hero-stack">10,000</div>
+  <div id="hero-hand" class="hidden"></div>
+</div>
+
+<!-- action bar -->
+<div id="action-bar" class="hidden">
+  <div id="raise-panel" class="hidden">
+    <div class="raise-row">
+      <button class="quick-bet" data-frac="0.5">½ポット</button>
+      <button class="quick-bet" data-frac="0.75">¾ポット</button>
+      <button class="quick-bet" data-frac="1">ポット</button>
+      <button class="quick-bet" data-frac="2">2×ポット</button>
+    </div>
+    <div class="raise-row">
+      <button id="raise-minus" class="step-btn">−</button>
+      <input id="raise-slider" type="range" min="0" max="100" value="0">
+      <button id="raise-plus" class="step-btn">＋</button>
+      <div id="raise-amount">200</div>
+    </div>
+  </div>
+  <div id="action-hint"></div>
+  <div id="action-buttons">
+    <button id="btn-fold" class="action-btn fold">フォールド</button>
+    <button id="btn-check-call" class="action-btn call">チェック</button>
+    <button id="btn-raise" class="action-btn raise">レイズ</button>
+    <button id="btn-allin" class="action-btn allin">オールイン</button>
+  </div>
+</div>
+
+<!-- between-hands bar -->
+<div id="next-bar" class="hidden">
+  <div id="next-summary"></div>
+  <button id="btn-next-hand" class="primary-btn">次のハンドへ</button>
+  <button id="btn-rebuy" class="secondary-btn hidden">リバイ</button>
+  <button id="btn-leave" class="secondary-btn">離席する</button>
+</div>
+
+<!-- hand log -->
+<div id="log" class="hidden"></div>
+
+<!-- guide panel -->
+<aside id="guide-panel" class="panel hidden">
+  <div class="panel-head"><h2>初心者ガイド</h2><button class="panel-close" data-close="guide-panel">✕</button></div>
+  <div id="guide-current"></div>
+  <h3>役の強さ（強い順）</h3>
+  <ol id="guide-rankings"></ol>
+  <h3>アクションの意味</h3>
+  <dl class="guide-actions">
+    <dt>チェック</dt><dd>賭けずに順番を回す（誰も賭けていないとき）</dd>
+    <dt>コール</dt><dd>相手の賭け額に合わせる</dd>
+    <dt>レイズ／ベット</dt><dd>賭け額を上げる／最初に賭ける</dd>
+    <dt>フォールド</dt><dd>手札を捨てて降りる</dd>
+    <dt>オールイン</dt><dd>持っているチップ全部を賭ける</dd>
+  </dl>
+  <h3>進行</h3>
+  <p>手札2枚 → フロップ（場に3枚）→ ターン（4枚目）→ リバー（5枚目）→ ショーダウン。手札と場の合計7枚から最強の5枚で勝負します。</p>
+</aside>
+
+<!-- chat panel -->
+<aside id="chat-panel" class="panel hidden">
+  <div class="panel-head"><h2 id="chat-title">CPUチャット</h2><button class="panel-close" data-close="chat-panel">✕</button></div>
+  <div id="chat-messages"></div>
+  <div id="chat-quick">
+    <button data-msg="よろしくお願いします！">よろしく！</button>
+    <button data-msg="ナイスハンド！">ナイスハンド！</button>
+    <button data-msg="いい勝負ですね">いい勝負ですね</button>
+    <button data-msg="勝負！">勝負！</button>
+    <button data-msg="ありがとうございました">ありがとう</button>
+  </div>
+  <div id="chat-input-row">
+    <input id="chat-input" type="text" maxlength="80" placeholder="メッセージを入力">
+    <button id="chat-send">送信</button>
+  </div>
+</aside>
+
+<!-- title screen -->
+<div id="title-screen">
+  <div class="title-card">
+    <div class="title-suits">♠ ♥ ♦ ♣</div>
+    <h1>VELVET ROYAL</h1>
+    <p class="title-sub">3Dテキサスホールデム</p>
+    <p class="title-note">ゲーム内チップのみ・実マネーの賭けはありません</p>
+    <div id="bankroll-display"></div>
+    <div class="mode-grid">
+      <button class="mode-btn" data-mode="solo">
+        <span class="mode-name">ソロプレイ</span>
+        <span class="mode-desc">CPUと対戦・オフラインOK</span>
+      </button>
+      <button class="mode-btn" data-mode="cash">
+        <span class="mode-name">キャッシュゲーム</span>
+        <span class="mode-desc">所持チップで参加・自由に離席</span>
+      </button>
+      <button class="mode-btn" data-mode="tournament">
+        <span class="mode-name">トーナメント</span>
+        <span class="mode-desc">同額スタート・ブラインド上昇</span>
+      </button>
+      <button class="mode-btn online" data-mode="online">
+        <span class="mode-name">オンライン対戦</span>
+        <span class="mode-desc">家族・友人と対戦</span>
+      </button>
+    </div>
+    <div class="title-footer">
+      <button id="btn-settings" class="secondary-btn">設定</button>
+      <button id="btn-stats" class="secondary-btn">戦績</button>
+      <button id="btn-howto" class="secondary-btn">遊び方</button>
+    </div>
+    <div id="title-stats"></div>
+  </div>
+</div>
+
+
+<!-- online lobby -->
+<div id="online-screen" class="hidden">
+  <div class="online-card">
+    <div class="panel-head">
+      <h2>オンライン対戦</h2>
+      <button class="panel-close" id="online-close">✕</button>
+    </div>
+    <div id="online-status" class="online-status">サーバー未設定</div>
+
+    <div id="online-home">
+      <label class="online-label">サーバーURL
+        <span class="hint">デプロイ後に表示されるURLを入力してください</span>
+      </label>
+      <div class="online-row">
+        <input id="online-server-url" type="url" placeholder="https://velvet-royal.〜.workers.dev">
+        <button id="online-connect" class="secondary-btn">接続</button>
+      </div>
+      <p id="online-server-note" class="online-note"></p>
+
+      <div class="online-grid">
+        <div class="online-box">
+          <h3>ルームを作る</h3>
+          <label class="online-label">モード</label>
+          <select id="online-create-mode">
+            <option value="cash">キャッシュゲーム</option>
+            <option value="tournament">トーナメント</option>
+          </select>
+          <label class="online-label">ブラインド</label>
+          <select id="online-create-blinds">
+            <option value="25/50">25 / 50</option>
+            <option value="50/100" selected>50 / 100</option>
+            <option value="100/200">100 / 200</option>
+            <option value="250/500">250 / 500</option>
+          </select>
+          <label class="online-label">初期チップ</label>
+          <select id="online-create-buyin">
+            <option value="5000">5,000</option>
+            <option value="10000" selected>10,000</option>
+            <option value="20000">20,000</option>
+            <option value="50000">50,000</option>
+          </select>
+          <label class="online-label">最大人数</label>
+          <select id="online-create-max">
+            <option value="2">2人</option><option value="3">3人</option>
+            <option value="4">4人</option><option value="5">5人</option>
+            <option value="6" selected>6人</option>
+          </select>
+          <button id="online-create" class="primary-btn online-wide">プライベートルームを作成</button>
+        </div>
+        <div class="online-box">
+          <h3>ルームに参加</h3>
+          <label class="online-label">6桁のルーム番号</label>
+          <input id="online-join-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+          <button id="online-join" class="primary-btn online-wide">参加する</button>
+          <p class="online-note">招待QRコードをスマホのカメラで読むと、この画面に番号が入ります。</p>
+          <h3 style="margin-top:14px">招待</h3>
+          <div id="online-invites" class="online-list"><p class="online-note">招待はありません</p></div>
+        </div>
+      </div>
+
+      <div class="online-box">
+        <h3>フレンド</h3>
+        <div class="online-row">
+          <div>あなたのフレンドコード：<strong id="online-my-code">接続後に表示</strong></div>
+          <button id="online-copy-code" class="secondary-btn">コピー</button>
+        </div>
+        <div class="online-row">
+          <input id="online-friend-code" type="text" maxlength="8" placeholder="相手のコード（8文字）">
+          <button id="online-friend-add" class="secondary-btn">申請する</button>
+        </div>
+        <div id="online-requests" class="online-list"></div>
+        <div id="online-friends" class="online-list"><p class="online-note">接続するとフレンド一覧が表示されます</p></div>
+      </div>
+    </div>
+
+    <div id="online-room" class="hidden">
+      <div class="online-room-head">
+        <div>
+          <div class="online-label">ルーム番号</div>
+          <div id="online-room-code" class="online-room-code">------</div>
+          <div id="online-room-settings" class="online-note"></div>
+        </div>
+        <div class="online-qr-wrap">
+          <canvas id="online-qr" width="132" height="132"></canvas>
+          <div class="online-note">QRで招待</div>
+        </div>
+      </div>
+      <div class="online-row">
+        <button id="online-copy-invite" class="secondary-btn">招待文をコピー</button>
+        <button id="online-add-cpu" class="secondary-btn">CPUを追加</button>
+        <button id="online-leave-room" class="secondary-btn">ルームを出る</button>
+      </div>
+      <h3>プレイヤー</h3>
+      <div id="online-seats" class="online-list"></div>
+      <div id="online-host-settings" class="online-box hidden">
+        <h3>ルーム設定（ホスト）</h3>
+        <div class="online-grid">
+          <div><label class="online-label">モード</label>
+            <select id="online-set-mode">
+              <option value="cash">キャッシュゲーム</option>
+              <option value="tournament">トーナメント</option>
+            </select></div>
+          <div><label class="online-label">ブラインド</label>
+            <select id="online-set-blinds">
+              <option value="25/50">25 / 50</option>
+              <option value="50/100">50 / 100</option>
+              <option value="100/200">100 / 200</option>
+              <option value="250/500">250 / 500</option>
+            </select></div>
+          <div><label class="online-label">初期チップ</label>
+            <select id="online-set-buyin">
+              <option value="5000">5,000</option>
+              <option value="10000">10,000</option>
+              <option value="20000">20,000</option>
+              <option value="50000">50,000</option>
+            </select></div>
+          <div><label class="online-label">最大人数</label>
+            <select id="online-set-max">
+              <option value="2">2人</option><option value="3">3人</option>
+              <option value="4">4人</option><option value="5">5人</option>
+              <option value="6">6人</option>
+            </select></div>
+        </div>
+      </div>
+      <div class="online-box">
+        <h3>フレンドを招待</h3>
+        <div id="online-room-friends" class="online-list"></div>
+      </div>
+      <button id="online-start" class="primary-btn online-wide">ゲーム開始</button>
+      <p id="online-start-note" class="online-note"></p>
+    </div>
+  </div>
+</div>
+<div id="online-conn" class="hidden"></div>
+
+<!-- modal -->
+<div id="modal" class="hidden">
+  <div id="modal-card">
+    <div class="panel-head"><h2 id="modal-title"></h2><button class="panel-close" id="modal-close">✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="rotate-hint" class="hidden">横向きにすると卓全体が見やすくなります</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/cpu.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/online.js"></script>
+</body>
+</html>

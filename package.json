@@ -1,0 +1,13 @@
+{
+  "name": "kirihara-games",
+  "private": true,
+  "description": "桐原ゲームストアとブラウザお試し配信（Cloudflare Workers静的アセット）",
+  "scripts": {
+    "build": "node scripts/decode-assets.mjs",
+    "encode-assets": "node scripts/encode-assets.mjs",
+    "deploy": "node scripts/decode-assets.mjs && npx wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
