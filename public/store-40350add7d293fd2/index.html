@@ -362,7 +362,7 @@ figure.shot{margin:0}
         <div class="info-row"><dt>開発者</dt><dd>桐原</dd></div>
         <div class="info-row"><dt>価格</dt><dd>すべて無料</dd></div>
         <div class="info-row"><dt>対応OS</dt><dd>Android</dd></div>
-        <div class="info-row"><dt>ゲーム</dt><dd>7本</dd></div>
+        <div class="info-row"><dt>ゲーム</dt><dd>8本</dd></div>
       </dl>
     </section>
 
@@ -398,6 +398,7 @@ figure.shot{margin:0}
 
 <script>
 var ICONS = {
+tenbelow: '<img src="assets/tenbelow.png" alt="10BELOWのアイコン" width="192" height="192">',
 tama: '<img src="assets/tamasurvivor.png" alt="タマサバイバーのアイコン" width="192" height="192">',
 hanetama: '<img src="assets/hanetama.png" alt="はねタマのアイコン" width="192" height="192">',
 darkdive: '<img src="assets/darkdive.png" alt="ダークダイブのアイコン" width="192" height="192">',
@@ -408,6 +409,7 @@ waremono: '<img src="assets/waremono.png" alt="ワレモノのアイコン" widt
 };
 
 var SHOTS = {
+tenbelow: [["assets/tenbelow-play.jpg","排水処理棟の入口"],["assets/tenbelow-chase.jpg","隔離病棟での遭遇"],["assets/tenbelow-title.jpg","タイトル画面"]],
 tama: [["assets/tamasurvivor-play.jpg","タマサバイバーのプレイ画面"],["assets/tamasurvivor-title.jpg","タマサバイバーのタイトル画面"]],
 hanetama: [["assets/hanetama-play.jpg","はねタマのプレイ画面"],["assets/hanetama-title.jpg","はねタマのタイトル画面"]],
 darkdive: [["assets/darkdive-play.jpg","ダークダイブのプレイ画面"],["assets/darkdive-title.jpg","ダークダイブのタイトル画面"]],
@@ -418,6 +420,15 @@ waremono: [["assets/waremono-play.jpg","ワレモノ 商店街ステージ"],["a
 };
 
 var GAMES = [
+{
+  id:"tenbelow", name:"10BELOW", genre:"3D脱出ホラー", cats:["3D","ホラー"],
+  short:"地下10階から地上へ。足音を頼りに怪物の追跡を振り切れ。",
+  size:"約30.3MB", orient:"横画面",
+  apk:"https://drive.google.com/file/d/1C7F8z-6Bgt-4yI49fj-UjNzuQYHfl7qh/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/tenbelow/",
+  about:"地下10階で目を覚ます。手元にあるのは懐中電灯と予備の電池。水に沈んだ排水処理棟、霧に閉ざされた冷凍庫。階を上がるたび、追ってくるものも逃げ方も変わる。初代PS風の一人称ホラー。突然の音や光の点滅があります。",
+  howto:["スマホは横向き。画面左で移動、右をスワイプして見回します。左を大きく倒すとダッシュ。","PCはWASDで移動、マウスで視点操作、Shiftで走る、Eで調べる、Fで点灯。","まずは部品庫でヒューズを探し、非常電源を復旧。追われたら角を曲がってロッカーに隠れよう。","操作方法は右上の？かHキーで確認。読んでいる間も怪物は動きます。"]
+},
 {
   id:"tama", name:"タマサバイバー", genre:"サバイバルアクション", cats:["アクション"],
   short:"青い光核で影の群れから生き延びるサバイバルアクション",
@@ -484,7 +495,7 @@ var GAMES = [
 ];
 
 
-var CATS = ["すべて","アクション","パズル","ローグライク","3D","オンライン"];
+var CATS = ["すべて","アクション","パズル","ローグライク","3D","オンライン","ホラー"];
 var activeCat = "すべて";
 var activeTab = "recommend";
 var lastTab = "recommend";
