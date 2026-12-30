@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja">
-<head><meta name="description" content="桐原が作ったゲームを配る桐原ゲームストア。ブラウザでお試しプレイと、Androidアプリ（APK）のダウンロードができます。">
+<head><meta name="description" content="桐原が作ったゲームを配る桐原ゲームストア。ブラウザでお試しプレイ、スマホ向けAndroidアプリ（APK）とPC版ZIPのダウンロードができます。">
 <link rel="canonical" href="https://kirihara-games.kirihara7564.workers.dev/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -346,23 +346,23 @@ figure.shot{margin:0}
 
     <section data-panel="guide" aria-label="ガイド" hidden>
       <div class="page-head">
-        <h2>インストールのしかた</h2>
-        <p>このストアのゲームはAndroid専用です。各ゲームの「インストール」ボタンからAPKファイルをダウンロードして入れます。</p>
+        <h2 id="guideTitle">インストールのしかた</h2>
+        <p id="guideIntro">このストアのゲームはAndroid専用です。各ゲームの「インストール」ボタンからAPKファイルをダウンロードして入れます。</p>
       </div>
       <div class="guide-card">
-        <ol class="steps">
+        <ol class="steps" id="guideSteps">
           <li><span class="step-num">1</span><div><b>ダウンロード</b><span>ゲームの詳細画面で「インストール」を押すと、Google Driveのページが開きます。そこからAPKファイルをダウンロードしてください。</span></div></li>
           <li><span class="step-num">2</span><div><b>ファイルを開く</b><span>ダウンロードが終わったら、そのファイル（〜.apk）をタップして開きます。</span></div></li>
           <li><span class="step-num">3</span><div><b>インストール</b><span>「インストール」を押せば完了です。ホーム画面にアイコンが増えます。</span></div></li>
         </ol>
-        <p class="note">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。これはGoogle Play以外からアプリを入れる時に必ず出る確認です。iPhone（iOS）には対応していません。</p>
+        <p class="note" id="guideNote">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。これはGoogle Play以外からアプリを入れる時に必ず出る確認です。iPhone（iOS）には対応していません。</p>
       </div>
       <div class="section-head"><h2>このストアについて</h2></div>
       <dl class="info-rows">
         <div class="info-row"><dt>開発者</dt><dd>桐原</dd></div>
         <div class="info-row"><dt>価格</dt><dd>すべて無料</dd></div>
-        <div class="info-row"><dt>対応OS</dt><dd>Android</dd></div>
-        <div class="info-row"><dt>ゲーム</dt><dd>7本</dd></div>
+        <div class="info-row"><dt>対応OS</dt><dd id="guideOs">Android</dd></div>
+        <div class="info-row"><dt>ゲーム</dt><dd>8本</dd></div>
       </dl>
     </section>
 
@@ -398,6 +398,7 @@ figure.shot{margin:0}
 
 <script>
 var ICONS = {
+tenbelow: '<img src="store-40350add7d293fd2/assets/tenbelow.png" alt="10BELOWのアイコン" width="192" height="192">',
 tama: '<img src="store-40350add7d293fd2/assets/tamasurvivor.png" alt="タマサバイバーのアイコン" width="192" height="192">',
 hanetama: '<img src="store-40350add7d293fd2/assets/hanetama.png" alt="はねタマのアイコン" width="192" height="192">',
 darkdive: '<img src="store-40350add7d293fd2/assets/darkdive.png" alt="ダークダイブのアイコン" width="192" height="192">',
@@ -408,6 +409,7 @@ waremono: '<img src="store-40350add7d293fd2/assets/waremono.png" alt="ワレモ�
 };
 
 var SHOTS = {
+tenbelow: [["store-40350add7d293fd2/assets/tenbelow-play.jpg","排水処理棟の入口"],["store-40350add7d293fd2/assets/tenbelow-chase.jpg","隔離病棟での遭遇"],["store-40350add7d293fd2/assets/tenbelow-title.jpg","タイトル画面"]],
 tama: [["store-40350add7d293fd2/assets/tamasurvivor-play.jpg","タマサバイバーのプレイ画面"],["store-40350add7d293fd2/assets/tamasurvivor-title.jpg","タマサバイバーのタイトル画面"]],
 hanetama: [["store-40350add7d293fd2/assets/hanetama-play.jpg","はねタマのプレイ画面"],["store-40350add7d293fd2/assets/hanetama-title.jpg","はねタマのタイトル画面"]],
 darkdive: [["store-40350add7d293fd2/assets/darkdive-play.jpg","ダークダイブのプレイ画面"],["store-40350add7d293fd2/assets/darkdive-title.jpg","ダークダイブのタイトル画面"]],
@@ -419,11 +421,24 @@ waremono: [["store-40350add7d293fd2/assets/waremono-play.jpg","ワレモノ 商�
 
 var GAMES = [
 {
+  id:"tenbelow", name:"10BELOW", genre:"3D脱出ホラー", cats:["3D","ホラー"],
+  short:"地下10階から地上へ。足音を頼りに怪物の追跡を振り切れ。",
+  size:"約30.3MB", orient:"横画面",
+  apk:"https://drive.google.com/file/d/1C7F8z-6Bgt-4yI49fj-UjNzuQYHfl7qh/view?usp=drivesdk",
+  trial:"https://kirihara-games.kirihara7564.workers.dev/tenbelow/",
+  pc:"", pcSize:"ブラウザ版のみ",
+  pcNote:"10BELOWのPC版ZIPはまだありません。PCでは「ブラウザで遊ぶ」からそのまま遊べます（WASD＋マウス、Shiftで走る、Eで調べる、Fで点灯）。",
+  about:"地下10階で目を覚ます。手元にあるのは懐中電灯と予備の電池。水に沈んだ排水処理棟、霧に閉ざされた冷凍庫。階を上がるたび、追ってくるものも逃げ方も変わる。初代PS風の一人称ホラー。突然の音や光の点滅があります。",
+  howto:["スマホは横向き。画面左で移動、右をスワイプして見回します。左を大きく倒すとダッシュ。","PCはWASDで移動、マウスで視点操作、Shiftで走る、Eで調べる、Fで点灯。","まずは部品庫でヒューズを探し、非常電源を復旧。追われたら角を曲がってロッカーに隠れよう。","操作方法は右上の？かHキーで確認。読んでいる間も怪物は動きます。"]
+},
+{
   id:"tama", name:"タマサバイバー", genre:"サバイバルアクション", cats:["アクション"],
   short:"青い光核で影の群れから生き延びるサバイバルアクション",
   size:"約0.13MB", orient:"指定なし",
   apk:"https://drive.google.com/file/d/1_q0UvZh2Vvk0hbx9zNpbWFxqye8kDytU/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/tamasurvivor/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/tamasurvivor-pc.zip", pcSize:"約44KB",
+  pcNote:"PCではマウスで矢印の向きを操作します。",
   about:"青く光るタマを操作して、四方から押し寄せる影の群れをかわしながら生き延びるサバイバルアクションです。敵を倒してレベルアップすると、3つの強化から1つを選んでどんどん強くなれます。強化の組み合わせで戦い方が変わるので、毎回ちがうビルドを試せます。節目にはボスも登場。遊び方のちがう3つのモードで、短時間でもじっくりでも楽しめます。",
   howto:["PCではマウスで矢印の向きを操作してタマを動かし、スマホではドラッグで動かして、影の群れをかわしながら攻撃で倒していきます。","レベルアップしたら3択の強化から1つを選んで、自分の戦い方を作ります。","ボスを倒して、できるだけ長く生き延びましょう。モードを変えるとルールも変わります。"]
 },
@@ -433,6 +448,8 @@ var GAMES = [
   size:"約0.04MB", orient:"指定なし",
   apk:"https://drive.google.com/file/d/114q8u2EPhc8bXspPsBSFvz8RssTNHZXP/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/hanetama/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/hanetama-pc.zip", pcSize:"約18KB",
+  pcNote:"PCではマウスで照準を動かし、クリックで発射します。",
   about:"弾はまっすぐ飛ぶだけではありません。壁で跳ね返る軌道を読み切って、敵をまとめて倒すパズルアクションです。照準の軌道が見えるので、「この角度なら跳ね返ってあの敵に当たる」という一手が気持ちよく決まります。全12ステージ、進むほど配置が意地悪になっていきます。",
   howto:["照準を動かして、弾の跳ね返る軌道を確認します。","角度が決まったら発射。壁の反射を使って、直接狙えない敵も倒せます。","決められた弾数の中で全ての敵を倒せばステージクリアです。"]
 },
@@ -442,6 +459,8 @@ var GAMES = [
   size:"約0.18MB", orient:"横画面専用",
   apk:"https://drive.google.com/file/d/1ZXXRJbVurTMnFyWENkZzYip9xXwwYZYy/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/darkdive/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/darkdive-pc.zip", pcSize:"約84KB",
+  pcNote:"PCでは横長のウィンドウで遊んでください。宝箱や泉、階段はEキーで調べられます。",
   about:"真っ暗なダンジョンを、灯りの届く範囲だけを頼りに進むローグライクです。見えない先に何がいるか分からない緊張感の中、アイテムを拾い、敵をかわし、階段を探して深く潜っていきます。全5階層。横画面専用なので、スマホを横に持って遊んでください。",
   howto:["灯りの視界の中でダンジョンを探索し、階段を見つけて下の階へ進みます。","暗闇の先には敵が潜んでいます。近づく前に気づけるかが生死を分けます。","アイテムを集めて備え、最深部を目指しましょう。","宝箱や泉、階段に近づくと操作案内が出ます。PCはEキー、スマホは表示されたボタンで調べられます。"]
 },
@@ -451,6 +470,7 @@ var GAMES = [
   size:"約0.14MB", orient:"指定なし",
   apk:"https://drive.google.com/file/d/1Mq9v1g264CoFJRReGUT5xTAqDMxfCWBZ/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/swingsky/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/swingsky-pc.zip", pcSize:"約46KB",
   about:"ワイヤーを引っかけて、振り子の勢いで空を渡っていく2D横スクロールアクションです。振れ幅と離すタイミングで飛距離が決まるので、うまく決まると一気にステージを駆け抜けられます。全10ステージ、後半は仕掛けも増えて手応え十分です。",
   howto:["ワイヤーを引っかけて振り子のように振れ、勢いをつけます。","一番勢いのついたところで離すと、大きく飛び出せます。","落下や障害物を避けて、ゴールを目指しましょう。"]
 },
@@ -460,6 +480,8 @@ var GAMES = [
   size:"約0.35MB", orient:"横画面専用",
   apk:"https://drive.google.com/file/d/1aMDokwnBrHK3DhQwusZOwjX3m6yqb5C7/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/yoru/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/yoru-pc.zip", pcSize:"約251KB",
+  pcNote:"PCではWASDで運転、Spaceでドリフト、Cで視点切替です。横長のウィンドウがおすすめです。",
   about:"勝ち負けも制限時間もありません。夜の街を車でただ走る、それだけの3Dドライビングゲームです。ネオンの明かりと静かな通りを眺めながら、気の向くままに走ってください。横画面専用です。",
   howto:["アクセルで走り出し、ハンドルで夜の街を進みます。","視点を切り替えて、街の景色を楽しめます。","目的はありません。好きなだけ走って、好きなところで終わってください。"]
 },
@@ -469,6 +491,8 @@ var GAMES = [
   size:"約0.31MB", orient:"横画面",
   apk:"https://drive.google.com/file/d/1VQQKD9Gns7_0PT3YV_FaInxxS7ml6-Mx/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/velvetroyal/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/velvetroyal-pc.zip", pcSize:"約285KB",
+  pcNote:"CPU対戦はそのまま遊べます。オンライン対戦にはインターネット接続が必要です。横長のウィンドウがおすすめです。",
   about:"3Dの卓で遊ぶ、本格テキサスホールデムです。CPU相手にじっくり練習することも、ルーム番号やQRコードで家族・友人とオンライン対戦することもできます。フレンド機能やチャットも入っているので、集まってワイワイ遊ぶのに向いています。実マネー・課金・広告はありません。横画面で遊んでください。",
   howto:["手札2枚と場のカード5枚で、強い役を作ってチップを賭け合います。","まずはCPU対戦でルールを覚えるのがおすすめです。","慣れたらルームを作って、番号やQRコードを送れば友達と対戦できます。"]
 },
@@ -478,13 +502,15 @@ var GAMES = [
   size:"約0.24MB", orient:"縦横両対応",
   apk:"https://drive.google.com/file/d/1UaRXd81KqdSM7Cce3VKj3j5_3QU4xun8/view?usp=drivesdk",
   trial:"https://kirihara-games.kirihara7564.workers.dev/waremono/",
+  pc:"https://kirihara-games.kirihara7564.workers.dev/downloads/waremono-pc.zip", pcSize:"約203KB",
+  pcNote:"PCではマウス移動で左右、左クリックでジャンプ、右クリックでスライディングです。",
   about:"割れ物を抱えたまま自動で走り、障害物や敵を避けてゴールまで運ぶ3Dアクションです。運ぶ物の格は匠の逸品・特注品・名品から選べ、格が高いほど割れやすい代わりに挑みがいがあります。全6ステージ、美術館や雪山など景色もギミックも変わり、道幅も細くなったり広くなったりします。速度モードは通常・2倍・3倍・5倍速で、割れた瞬間のリプレイも同じ速さで流れます。橙の矢印パッドで加速、青い輪パッドで大ジャンプもできます。縦画面でも横画面でも遊べます。",
   howto:["操作はスマホがスワイプ／タップ、PCがマウス移動と左クリック（ジャンプ）・右クリック（スライディング）です。","自動で走るので、障害物と敵を避けて割れ物をゴールまで運びます。ぶつかって割れたら終了です。","運ぶ物の格はタイトル画面で選べます（匠の逸品＝一撃／特注品＝ヒビ1回／名品＝ヒビ2回まで）。","イノシシやカッパなどの警告が出たら、横へ逃げるかジャンプでかわしましょう。","橙の矢印パッドを踏むと少しの間加速し、青い輪パッドを踏むと大ジャンプします。"]
 }
 ];
 
 
-var CATS = ["すべて","アクション","パズル","ローグライク","3D","オンライン"];
+var CATS = ["すべて","アクション","パズル","ローグライク","3D","オンライン","ホラー"];
 var activeCat = "すべて";
 var activeTab = "recommend";
 var lastTab = "recommend";
@@ -497,9 +523,26 @@ var searchInput = document.getElementById("searchInput");
 
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
 
+
+// 端末判定: スマホ・タブレットはAPK、PCはPC版ZIPを主ボタンにする。
+// 確認用に ?pc=1 / ?pc=0 で強制切り替えできる。
+var IS_PC = (function(){
+  var q = new URLSearchParams(location.search).get("pc");
+  if(q==="1") return true;
+  if(q==="0") return false;
+  var ua = navigator.userAgent || "";
+  if(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return false;
+  if(navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) return false; // iPad(デスクトップ表示)
+  return true;
+})();
+
+function dlSize(g){ return IS_PC ? (g.pcSize || g.size) : g.size; }
+function dlOs(g){ return IS_PC ? (g.pc ? "PC（ZIP）" : "PC（ブラウザ）") : "Android"; }
+
 function rowHTML(g, rank){
-  var pills = '<span class="meta-pill">無料 ・ '+esc(g.size)+'</span>';
-  if(g.orient!=="指定なし") pills += '<span class="meta-pill">'+esc(g.orient)+'</span>';
+  var pills = '<span class="meta-pill">無料 ・ '+esc(dlSize(g))+'</span>';
+  if(IS_PC) pills += '<span class="meta-pill">'+(g.pc ? 'PC版ZIP' : 'ブラウザで遊べます')+'</span>';
+  else if(g.orient!=="指定なし") pills += '<span class="meta-pill">'+esc(g.orient)+'</span>';
   return '<button type="button" class="game-row" data-open="'+g.id+'" aria-label="'+esc(g.name)+'の詳細を見る">'
     + (rank ? '<span class="rank">'+rank+'</span>' : '')
     + '<span class="icon">'+ICONS[g.id]+'</span>'
@@ -602,6 +645,66 @@ function trialButton(g){
   return '<a class="btn btn-trial" href="'+g.trial+'" target="_blank" rel="noopener">ブラウザでお試し</a>';
 }
 
+function primaryButtons(g){
+  if(!IS_PC){
+    return '<a class="btn btn-install" href="'+g.apk+'" target="_blank" rel="noopener">インストール</a>'
+      + trialButton(g);
+  }
+  if(g.pc){
+    return '<a class="btn btn-install" href="'+g.pc+'" download>PC版をダウンロード</a>'
+      + trialButton(g);
+  }
+  // PC版ZIPがないゲームはブラウザ版へ誘導する（APKは副ボタンとして残す）
+  return '<a class="btn btn-install" href="'+g.trial+'" target="_blank" rel="noopener">ブラウザで遊ぶ</a>'
+    + '<a class="btn btn-trial" href="'+g.apk+'" target="_blank" rel="noopener">Android版（APK）</a>';
+}
+
+function installBox(g){
+  if(IS_PC && g.pc){
+    return '<h2>PC版の遊び方</h2><div class="install-box"><ol>'
+      + '<li>上の「PC版をダウンロード」でZIPファイルを保存します（'+esc(g.pcSize)+'）。</li>'
+      + '<li>ZIPを展開します（右クリック→「すべて展開」など）。</li>'
+      + '<li>展開したフォルダの中の index.html をダブルクリックして開きます。</li>'
+      + '<li>そのままブラウザで遊べます。インストールは不要です。</li></ol>'
+      + '<p class="note">Chrome / Edge などのブラウザがおすすめです。セーブデータはブラウザに保存されます。'
+      + (g.pcNote ? esc(g.pcNote) : '')
+      + 'まずは「ブラウザでお試し」で遊んでみて、気に入ったらダウンロードするのがおすすめです。</p></div>';
+  }
+  if(IS_PC){
+    return '<h2>PCでの遊び方</h2><div class="install-box"><ol>'
+      + '<li>上の「ブラウザで遊ぶ」を押します。</li>'
+      + '<li>読み込みが終わったら、そのままPCで遊べます。ダウンロードは不要です。</li></ol>'
+      + '<p class="note">' + esc(g.pcNote || "このゲームのPC版ZIPはまだありません。ブラウザ版がそのまま遊べます。")
+      + 'スマホ（Android）では「インストール」からアプリ版も入れられます。</p></div>';
+  }
+  return '<h2>インストールのしかた</h2><div class="install-box"><ol>'
+    + '<li>上の「インストール」を押すと、Google Driveのページが開きます。</li>'
+    + '<li>そこからAPKファイルをダウンロードします。</li>'
+    + '<li>ダウンロードしたファイル（〜.apk）をタップして開きます。</li>'
+    + '<li>「インストール」を押せば完了です。</li></ol>'
+    + '<p class="note">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。Google Play以外からアプリを入れる時に必ず出る確認です。このゲームはAndroid専用で、iPhone（iOS）には対応していません。'
+    + (g.trial ? 'まずは「ブラウザでお試し」で遊んでみて、気に入ったらインストールするのがおすすめです。' : '')
+    + '</p></div>';
+}
+
+function applyGuide(){
+  if(!IS_PC) return;
+  document.getElementById("guideTitle").textContent = "PC版の遊び方";
+  document.getElementById("guideIntro").textContent =
+    "PCで開いているので、各ゲームのボタンは「PC版をダウンロード」になっています。ZIPを展開して中の index.html を開けば遊べます。スマホで開くと、Androidアプリ（APK）のインストールに切り替わります。";
+  var steps = [
+    ["ダウンロード","ゲームの詳細画面で「PC版をダウンロード」を押すと、ZIPファイルが保存されます。"],
+    ["展開する","ZIPを展開します（右クリック→「すべて展開」など）。"],
+    ["開いて遊ぶ","展開したフォルダの中の index.html をダブルクリックすれば、そのままブラウザで遊べます。"]
+  ];
+  document.getElementById("guideSteps").innerHTML = steps.map(function(st,i){
+    return '<li><span class="step-num">'+(i+1)+'</span><div><b>'+st[0]+'</b><span>'+st[1]+'</span></div></li>';
+  }).join("");
+  document.getElementById("guideNote").textContent =
+    "インストールは不要です。Chrome / Edge などのブラウザがおすすめで、セーブデータはブラウザに保存されます。10BELOWだけPC版ZIPがまだないため、「ブラウザで遊ぶ」からそのまま遊んでください。";
+  document.getElementById("guideOs").textContent = "Android / PC";
+}
+
 function openDetail(id, push){
   var g = null;
   GAMES.forEach(function(x){ if(x.id===id) g=x; });
@@ -621,13 +724,12 @@ function openDetail(id, push){
     + '<div class="genre">'+esc(g.genre)+' ・ 無料</div></div></div>'
     + '<div class="stat-row">'
     + '<div class="stat"><b>無料</b><span>価格</span></div>'
-    + '<div class="stat"><b>'+esc(g.size)+'</b><span>サイズ</span></div>'
-    + '<div class="stat"><b>'+esc(g.orient)+'</b><span>画面向き</span></div>'
-    + '<div class="stat"><b>Android</b><span>対応OS</span></div>'
+    + '<div class="stat"><b>'+esc(dlSize(g))+'</b><span>サイズ</span></div>'
+    + '<div class="stat"><b>'+esc(IS_PC ? (g.pc ? "ZIP" : "ブラウザ") : g.orient)+'</b><span>'+(IS_PC ? "形式" : "画面向き")+'</span></div>'
+    + '<div class="stat"><b>'+esc(dlOs(g))+'</b><span>対応OS</span></div>'
     + '</div>'
     + '<div class="detail-actions">'
-    + '<a class="btn btn-install" href="'+g.apk+'" target="_blank" rel="noopener">インストール</a>'
-    + trialButton(g)
+    + primaryButtons(g)
     + '</div>'
     + '<h2>ゲームイメージ</h2><div class="shots">'
     + SHOTS[g.id].map(function(sh){
@@ -636,20 +738,13 @@ function openDetail(id, push){
     + '</div>'
     + '<h2>このゲームについて</h2><p class="about">'+esc(g.about)+'</p>'
     + '<h2>遊び方</h2><ul class="howto">'+howto+'</ul>'
-    + '<h2>インストールのしかた</h2><div class="install-box"><ol>'
-    + '<li>上の「インストール」を押すと、Google Driveのページが開きます。</li>'
-    + '<li>そこからAPKファイルをダウンロードします。</li>'
-    + '<li>ダウンロードしたファイル（〜.apk）をタップして開きます。</li>'
-    + '<li>「インストール」を押せば完了です。</li></ol>'
-    + '<p class="note">途中で「不明なアプリのインストールを許可しますか？」と聞かれたら、許可して進めてください。Google Play以外からアプリを入れる時に必ず出る確認です。このゲームはAndroid専用で、iPhone（iOS）には対応していません。'
-    + (g.trial ? 'まずは「ブラウザでお試し」で遊んでみて、気に入ったらインストールするのがおすすめです。' : '')
-    + '</p></div>'
+    + installBox(g)
     + '<h2>アプリ情報</h2><dl class="info-rows">'
     + '<div class="info-row"><dt>開発者</dt><dd>桐原</dd></div>'
     + '<div class="info-row"><dt>ジャンル</dt><dd>'+esc(g.genre)+'</dd></div>'
     + '<div class="info-row"><dt>価格</dt><dd>無料</dd></div>'
-    + '<div class="info-row"><dt>サイズ</dt><dd>'+esc(g.size)+'</dd></div>'
-    + '<div class="info-row"><dt>対応OS</dt><dd>Android</dd></div>'
+    + '<div class="info-row"><dt>サイズ</dt><dd>'+esc(dlSize(g))+'</dd></div>'
+    + '<div class="info-row"><dt>対応OS</dt><dd>'+esc(dlOs(g))+'</dd></div>'
     + '<div class="info-row"><dt>画面向き</dt><dd>'+esc(g.orient)+'</dd></div>'
     + '</dl>'
     + '<h2>ほかのゲーム</h2><div class="game-list two-col">'+others+'</div>';
@@ -681,6 +776,7 @@ window.addEventListener("hashchange", function(){
   else if(detailView.classList.contains("open")){ showList(); }
 });
 
+applyGuide();
 renderRecommend();
 renderRanking();
 renderChips();
