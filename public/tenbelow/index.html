@@ -124,14 +124,11 @@ window.fetch = async (input, options) => {
   const bytes = response.body.pipeThrough(new DecompressionStream('gzip'));
   return new Response(bytes,{headers:{'Content-Type':'application/wasm'}});
 };
-const canvasEl = document.getElementById('canvas');
-canvasEl.addEventListener('click',()=>{
- if (matchMedia('(pointer:fine)').matches && canvasEl.style.cursor==='none' && !document.pointerLockElement) canvasEl.requestPointerLock();
-});
+
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":matchMedia("(pointer:coarse)").matches ? ["--touch"] : [],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9993872,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":matchMedia("(pointer:coarse)").matches ? ["--touch"] : [],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10000320,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
