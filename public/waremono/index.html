@@ -568,14 +568,34 @@ function buildItem(item){
    course never looks the same twice. d = distance run (=-z). Local x is
    the lateral offset from the road centre; collisions stay in local space. */
 const TRACK_DEFS={
- museum:{half:5.1,curve:[[7,.014,0],[3,.034,1.7]],elev:[[0,.02,0]]},
- street:{half:3.7,curve:[[5.5,.026,.6],[2.4,.058,2.4]],elev:[[.35,.016,1]]},
- snow:  {half:5.5,curve:[[10,.011,1.2],[4,.03,0]],elev:[[1.7,.017,.5],[.7,.041,2]]},
- site:  {half:4.1,curve:[[5,.022,2.2],[3,.066,.4]],elev:[[.9,.03,0]]},
- roof:  {half:3.4,curve:[[6.5,.02,3.4],[2.8,.052,1.1]],elev:[[.25,.05,0]]},
- shrine:{half:4.3,curve:[[7.5,.016,2.8],[3.2,.04,.9]],elev:[[1.1,.021,1.4]],climb:.011},
+ museum:{half:5.1,width:{min:.74,max:1.16,wave:185,phase:.6},curve:[[7,.014,0],[3,.034,1.7]],elev:[[0,.02,0]]},
+ street:{half:3.7,width:{min:.80,max:1.30,wave:160,phase:2.4},curve:[[5.5,.026,.6],[2.4,.058,2.4]],elev:[[.35,.016,1]]},
+ snow:  {half:5.5,width:{min:.72,max:1.14,wave:200,phase:4.2},curve:[[10,.011,1.2],[4,.03,0]],elev:[[1.7,.017,.5],[.7,.041,2]]},
+ site:  {half:4.1,width:{min:.78,max:1.26,wave:170,phase:1.3},curve:[[5,.022,2.2],[3,.066,.4]],elev:[[.9,.03,0]]},
+ roof:  {half:3.4,width:{min:.84,max:1.34,wave:150,phase:5.3},curve:[[6.5,.02,3.4],[2.8,.052,1.1]],elev:[[.25,.05,0]]},
+ shrine:{half:4.3,width:{min:.76,max:1.24,wave:180,phase:3.1},curve:[[7.5,.016,2.8],[3.2,.04,.9]],elev:[[1.1,.021,1.4]],climb:.011},
 };
 function trackDef(st){return TRACK_DEFS[st.kind]||TRACK_DEFS.street;}
+/* Road half-width at distance d: the single source of truth for how wide
+   the road is at any point. A sine wave (width.min..width.max as a factor
+   of the base half) makes the road visibly narrow and widen along the
+   run; an envelope eases the factor back to 1 near the start (introduced
+   smoothly over ~25-75m) and before the goal (returning over the last
+   ~55m), so the start, goal gate and beyond always use the base width.
+   Everything that touches the road edge -- ribbon, posts, scenery,
+   player clamp, obstacle/enemy placement and movement -- reads this. */
+function trackHalfAt(st,d){
+ const def=trackDef(st),w=def.width;
+ if(!w||!(d>0))return def.half;
+ const len=st.len||1e9;
+ if(d>=len)return def.half;
+ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+ const env=smooth((d-25)/50)*smooth((len-d)/55);
+ if(env<=0)return def.half;
+ const mid=(w.min+w.max)/2,amp=(w.max-w.min)/2;
+ const raw=mid+amp*Math.sin(d/w.wave*Math.PI*2+w.phase);
+ return def.half*(1+(raw-1)*env);
+}
 function trackCenter(st,d){
  const def=trackDef(st),ramp=Math.min(1,Math.max(0,d)/70);
  let x=0,dx=0;
@@ -761,15 +781,19 @@ function skyDome(st){
 }
 
 /* ---------- stage construction ---------- */
-function ribbon(st,d0,d1,step,halfW,yOff,material,uvScale){
+/* halfW and centreOff may each be a number or a function of distance,
+   so the road ribbon and side aprons follow the varying road width. */
+function ribbon(st,d0,d1,step,halfW,yOff,material,uvScale,centreOff){
  const pts=[];
  for(let d=d0;d<=d1;d+=step)pts.push(d);
  if(pts[pts.length-1]<d1)pts.push(d1);
  const verts=[],uvs=[],idx=[];
  pts.forEach((d,i)=>{
   const p=trackPoint(st,d);
-  verts.push(p.x-p.px*halfW,p.y+yOff,p.z-p.pz*halfW,
-             p.x+p.px*halfW,p.y+yOff,p.z+p.pz*halfW);
+  const hw=typeof halfW==='function'?halfW(d):halfW;
+  const co=typeof centreOff==='function'?centreOff(d):(centreOff||0);
+  verts.push(p.x+p.px*(co-hw),p.y+yOff,p.z+p.pz*(co-hw),
+             p.x+p.px*(co+hw),p.y+yOff,p.z+p.pz*(co+hw));
   uvs.push(0,d/(uvScale||7),1,d/(uvScale||7));
   if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
  });
@@ -785,6 +809,7 @@ function buildStageWorld(st,seed){
  const rnd=mulberry(seed);
  const g=new THREE.Group();
  const def=trackDef(st),half=def.half;
+ const H=d=>trackHalfAt(st,d); // road half-width at distance d
  scene.background=new THREE.Color(st.sky);
  scene.fog=new THREE.Fog(st.fog,48,155);
  const dome=skyDome(st);g.add(dome);g.userData.dome=dome;
@@ -812,30 +837,21 @@ function buildStageWorld(st,seed){
  g.add(clouds);g.userData.clouds=clouds;
  // road + aprons following the curve
  const roadMat=new THREE.MeshStandardMaterial({map:roadTexture(st),roughness:st.kind==='snow'?.55:.9});
- g.add(ribbon(st,-34,st.len+70,3,half+1.15,0,roadMat,7));
+ g.add(ribbon(st,-34,st.len+70,3,d=>H(d)+1.15,0,roadMat,7));
  const apronCol={museum:0x3a3f52,street:0x6f6252,snow:0xdcecf8,site:0x6b5a44,roof:0x39415e,shrine:0x5f7050}[st.kind];
  const apronMat=mat(apronCol,{roughness:1});
  for(const sx of[-1,1]){
-  const ap=ribbon(st,-34,st.len+70,6,17,-.28,apronMat,14);
-  // shift apron outward: rebuild by offsetting vertices
-  const posA=ap.geometry.attributes.position;
-  for(let i=0;i<posA.count;i++){
-   const d=-posA.getZ(i);const p=trackPoint(st,d);
-   const side=i%2===0?-1:1;
-   const off=sx*(half+1.0)+side*17;
-   posA.setX(i,p.x+p.px*off);posA.setZ(i,p.z+p.pz*off);
-  }
-  ap.geometry.computeVertexNormals();
-  g.add(ap);
+  // apron centre sits just outside the (varying) road edge
+  g.add(ribbon(st,-34,st.len+70,6,17,-.28,apronMat,14,d=>sx*(H(d)+1.0)));
  }
  // edge rails / ropes / parapets as small posts + top bar segments
  const railCol={museum:0xd9b36a,street:0x8a8f96,snow:0x8a6a4a,site:0xe86a2a,roof:0x9aa0a8,shrine:0xc23b2a}[st.kind];
  for(let d=2;d<st.len+20;d+=8){
   for(const sx of[-1,1]){
    const post=cyl(.06,.06,.85,railCol,0,.42,0,g,8);
-   placeOnTrack(post,st,d,sx*(half+.55),0);
+   placeOnTrack(post,st,d,sx*(H(d)+.55),0);
    if(st.kind==='museum'||st.kind==='shrine'){
-    const ball=sph(.11,railCol,0,0,0,g);placeOnTrack(ball,st,d,sx*(half+.55),.9);
+    const ball=sph(.11,railCol,0,0,0,g);placeOnTrack(ball,st,d,sx*(H(d)+.55),.9);
    }
   }
  }
@@ -843,7 +859,7 @@ function buildStageWorld(st,seed){
  const place=(mesh,d,off,y)=>placeOnTrack(mesh,st,d,off,y||0);
  for(let d=6;d<st.len+36;d+=11+rnd()*7){
   for(const sx of[-1,1]){
-   const off=sx*(half+4.6+rnd()*3.4);
+   const off=sx*(H(d)+4.6+rnd()*3.4);
    if(st.kind==='museum'){
     // gallery wall with a framed painting + pillar + pedestal exhibit
     const wall=new THREE.Mesh(new THREE.BoxGeometry(9,7.5,.5),
@@ -855,14 +871,14 @@ function buildStageWorld(st,seed){
     const pic=new THREE.Mesh(new THREE.PlaneGeometry(1.95,2.55),
       new THREE.MeshStandardMaterial({map:paintingTexture((rnd()*6)|0),roughness:.7}));
     g.add(pic);place(pic,d,off-sx*.55,3.1);pic.rotation.y+=sx>0?-Math.PI/2:Math.PI/2;
-    const pil=cyl(.34,.4,7.2,0xe8dcc0,0,0,0,g,12);place(pil,d+5.4,sx*(half+2.6),3.6);
+    const pil=cyl(.34,.4,7.2,0xe8dcc0,0,0,0,g,12);place(pil,d+5.4,sx*(H(d+5.4)+2.6),3.6);
     box(1.05,.24,1.05,0xd9b36a,0,0,0,g); // capital (placed below)
-    const cap=g.children[g.children.length-1];place(cap,d+5.4,sx*(half+2.6),7.1);
-    const ped=box(.95,1.05,.95,0xe8dcc0,0,0,0,g);place(ped,d-4.6,sx*(half+2.4),.52);
+    const cap=g.children[g.children.length-1];place(cap,d+5.4,sx*(H(d+5.4)+2.6),7.1);
+    const ped=box(.95,1.05,.95,0xe8dcc0,0,0,0,g);place(ped,d-4.6,sx*(H(d-4.6)+2.4),.52);
     if(rnd()<.6){const vase=sph(.4,[0x3f7d8c,0x7a4fa3,0xc23b2a][(rnd()*3)|0],0,0,0,g,{roughness:.3});
-     vase.scale.y=1.3;place(vase,d-4.6,sx*(half+2.4),1.55);}
-    else{const bust=sph(.36,0xd9d2c4,0,0,0,g);place(bust,d-4.6,sx*(half+2.4),1.5);}
-    const lamp=glowSprite(0xffd98a,4.5,.5);g.add(lamp);place(lamp,d,sx*(half+1.6),5.6);
+     vase.scale.y=1.3;place(vase,d-4.6,sx*(H(d-4.6)+2.4),1.55);}
+    else{const bust=sph(.36,0xd9d2c4,0,0,0,g);place(bust,d-4.6,sx*(H(d-4.6)+2.4),1.5);}
+    const lamp=glowSprite(0xffd98a,4.5,.5);g.add(lamp);place(lamp,d,sx*(H(d)+1.6),5.6);
    }else if(st.kind==='street'){
     const bw=7+rnd()*3,bh=6+rnd()*5;
     const shop=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,5),
@@ -872,19 +888,19 @@ function buildStageWorld(st,seed){
     const awn=box(4.6,.14,2.1,[0xe84a3a,0x3a7bd9,0x3aa655,0xe8b13a][(rnd()*4)|0],0,0,0,g);
     place(awn,d,off-sx*3.4,2.75);awn.rotation.z=sx*.22;
     // paper lanterns on a pole
-    const pole=cyl(.07,.07,3.6,0x4a3a2c,0,0,0,g,8);place(pole,d+4.8,sx*(half+1.9),1.8);
+    const pole=cyl(.07,.07,3.6,0x4a3a2c,0,0,0,g,8);place(pole,d+4.8,sx*(H(d+4.8)+1.9),1.8);
     for(let i=0;i<3;i++){
      const lan=sph(.3,[0xff7847,0xffd23a,0xe86a92][i],0,0,0,g,{emissive:0x6b2d08});
-     lan.scale.y=1.2;place(lan,d+4.8,sx*(half+1.9),3.3-i*.72);
+     lan.scale.y=1.2;place(lan,d+4.8,sx*(H(d+4.8)+1.9),3.3-i*.72);
     }
     if(rnd()<.45){const vm=box(.95,1.85,.8,[0xe84a3a,0x3a7bd9][(rnd()*2)|0],0,0,0,g);
-     place(vm,d-4.4,sx*(half+2.0),.92);
+     place(vm,d-4.4,sx*(H(d-4.4)+2.0),.92);
      const win=box(.7,1.1,.06,0xbfe8f2,0,0,0,g,{emissive:0x33505e});
-     place(win,d-4.4,sx*(half+1.55),1.15);}
+     place(win,d-4.4,sx*(H(d-4.4)+1.55),1.15);}
    }else if(st.kind==='snow'){
     const n=2+((rnd()*2)|0);
     for(let i=0;i<n;i++){
-     const td=d+(rnd()-.5)*7,to=sx*(half+3+rnd()*6),sc=.8+rnd()*.9;
+     const td=d+(rnd()-.5)*7,to=sx*(H(td)+3+rnd()*6),sc=.8+rnd()*.9;
      const trunk=cyl(.16,.26,1.2,0x6b4a2f,0,0,0,g,8);place(trunk,td,to,.6*sc);
      const c1=new THREE.Mesh(new THREE.ConeGeometry(1.35*sc,3*sc,10),mat(0x2f6b4a));
      c1.castShadow=true;g.add(c1);place(c1,td,to,2.5*sc);
@@ -894,15 +910,15 @@ function buildStageWorld(st,seed){
      g.add(cap);place(cap,td,to,4.9*sc);
     }
     const bank=sph(1.5+rnd(),0xffffff,0,0,0,g,{roughness:.7});
-    bank.scale.y=.42;place(bank,d,sx*(half+1.7),.1);
+    bank.scale.y=.42;place(bank,d,sx*(H(d)+1.7),.1);
     if(rnd()<.3){ // snowman
-     const b1=sph(.55,0xffffff,0,0,0,g);place(b1,d-4,sx*(half+2.2),.5);
-     const b2=sph(.38,0xffffff,0,0,0,g);place(b2,d-4,sx*(half+2.2),1.25);
+     const b1=sph(.55,0xffffff,0,0,0,g);place(b1,d-4,sx*(H(d-4)+2.2),.5);
+     const b2=sph(.38,0xffffff,0,0,0,g);place(b2,d-4,sx*(H(d-4)+2.2),1.25);
      const nose=new THREE.Mesh(new THREE.ConeGeometry(.09,.42,8),mat(0xe86a2a));
-     g.add(nose);place(nose,d-4,sx*(half+1.8),1.3);nose.rotation.z=sx*Math.PI/2;
+     g.add(nose);place(nose,d-4,sx*(H(d-4)+1.8),1.3);nose.rotation.z=sx*Math.PI/2;
     }
-    if(rnd()<.4){const lamp=glowSprite(0xffc98a,5,.55);g.add(lamp);place(lamp,d+3,sx*(half+1.8),2.6);
-     const post=cyl(.07,.09,2.6,0x4a3a2c,0,0,0,g,8);place(post,d+3,sx*(half+1.8),1.3);}
+    if(rnd()<.4){const lamp=glowSprite(0xffc98a,5,.55);g.add(lamp);place(lamp,d+3,sx*(H(d+3)+1.8),2.6);
+     const post=cyl(.07,.09,2.6,0x4a3a2c,0,0,0,g,8);place(post,d+3,sx*(H(d+3)+1.8),1.3);}
    }else if(st.kind==='site'){
     // scaffolding frame
     const scaf=new THREE.Group();g.add(scaf);place(scaf,d,off,0);
@@ -915,17 +931,17 @@ function buildStageWorld(st,seed){
     if(rnd()<.5)box(2.6,1.6,2.2,0xb8b0a4,0,.8,0,scaf); // concrete blocks
     if(rnd()<.55){ // pipes stack
      for(let i=0;i<3;i++){const pipe=cyl(.55,.55,3,0xa8adb5,0,0,0,g,14);
-      pipe.rotation.x=Math.PI/2;place(pipe,d-5,sx*(half+2.6)+(i%2)*1.15,.55+((i/2)|0)*.95);}
+      pipe.rotation.x=Math.PI/2;place(pipe,d-5,sx*(H(d-5)+2.6)+(i%2)*1.15,.55+((i/2)|0)*.95);}
     }
     if(rnd()<.5){ // cones row near the road
      for(let i=0;i<3;i++){
       const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.72,10),mat(0xe86a2a));
-      cone.castShadow=true;g.add(cone);place(cone,d-3+i*2.6,sx*(half+1.15),.36);
-      const band=cyl(.2,.24,.16,0xffffff,0,0,0,g,10);place(band,d-3+i*2.6,sx*(half+1.15),.42);
+      cone.castShadow=true;g.add(cone);place(cone,d-3+i*2.6,sx*(H(d-3+i*2.6)+1.15),.36);
+      const band=cyl(.2,.24,.16,0xffffff,0,0,0,g,10);place(band,d-3+i*2.6,sx*(H(d-3+i*2.6)+1.15),.42);
      }
     }
     if(rnd()<.34){ // tower crane silhouette
-     const crane=new THREE.Group();g.add(crane);place(crane,d,sx*(half+11),0);
+     const crane=new THREE.Group();g.add(crane);place(crane,d,sx*(H(d)+11),0);
      box(.8,17,.8,0xe8b13a,0,8.5,0,crane);
      box(11,.6,.6,0xe8b13a,-sx*3.4,16.6,0,crane);
      box(2,1.6,1.4,0x555c66,sx*2.6,15.9,0,crane);
@@ -937,45 +953,45 @@ function buildStageWorld(st,seed){
     const bw=8+rnd()*4,bh=5+rnd()*7;
     const blk=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,7),
       new THREE.MeshStandardMaterial({map:facadeTexture('roof',(rnd()*3)|0),roughness:.95}));
-    blk.castShadow=true;g.add(blk);place(blk,d,sx*(half+9+rnd()*5),bh/2-2.6);
-    const ac=box(1.7,1.25,1.7,0x6b7280,0,0,0,g);place(ac,d,sx*(half+2.3),.62);
-    const fan=cyl(.5,.5,.1,0x39415e,0,0,0,g,16);place(fan,d,sx*(half+2.3),1.3);
+    blk.castShadow=true;g.add(blk);place(blk,d,sx*(H(d)+9+rnd()*5),bh/2-2.6);
+    const ac=box(1.7,1.25,1.7,0x6b7280,0,0,0,g);place(ac,d,sx*(H(d)+2.3),.62);
+    const fan=cyl(.5,.5,.1,0x39415e,0,0,0,g,16);place(fan,d,sx*(H(d)+2.3),1.3);
     if(rnd()<.4){ // water tower
-     const wt=new THREE.Group();g.add(wt);place(wt,d+4,sx*(half+4.4),0);
+     const wt=new THREE.Group();g.add(wt);place(wt,d+4,sx*(H(d+4)+4.4),0);
      for(const px of[-.8,.8])for(const pz of[-.8,.8])box(.16,2.6,.16,0x5a4632,px,1.3,pz,wt);
      cyl(1.25,1.05,2,0x8a6a52,0,3.6,0,wt,14);
      const cone=new THREE.Mesh(new THREE.ConeGeometry(1.45,1,14),mat(0x5c4230));
      cone.position.y=5.1;cone.castShadow=true;wt.add(cone);
     }
     if(rnd()<.55){ // antenna with blinking light
-     const ant=cyl(.06,.1,4.6,0x9aa0a8,0,0,0,g,8);place(ant,d-4.6,sx*(half+2.5),2.3);
+     const ant=cyl(.06,.1,4.6,0x9aa0a8,0,0,0,g,8);place(ant,d-4.6,sx*(H(d-4.6)+2.5),2.3);
      box(1.5,.08,.08,0x9aa0a8,0,0,0,g);
-     const bar=g.children[g.children.length-1];place(bar,d-4.6,sx*(half+2.5),4.1);
+     const bar=g.children[g.children.length-1];place(bar,d-4.6,sx*(H(d-4.6)+2.5),4.1);
      const beacon=sph(.15,0xff5347,0,0,0,g,{emissive:0x8a0d16});
-     place(beacon,d-4.6,sx*(half+2.5),4.75);
+     place(beacon,d-4.6,sx*(H(d-4.6)+2.5),4.75);
      (g.userData.beacons=g.userData.beacons||[]).push(beacon);
     }
-    const edge=glowSprite(0xffd98a,3.6,.4);g.add(edge);place(edge,d+2,sx*(half+1.2),1.4);
+    const edge=glowSprite(0xffd98a,3.6,.4);g.add(edge);place(edge,d+2,sx*(H(d+2)+1.2),1.4);
    }else{ // shrine
     // stone lantern + maple / pine + bamboo fence
-    const base=box(.62,.5,.62,0x8a8f96,0,0,0,g);place(base,d,sx*(half+2.1),.25);
-    const post=cyl(.15,.18,1.1,0x9aa0a8,0,0,0,g,10);place(post,d,sx*(half+2.1),1.0);
+    const base=box(.62,.5,.62,0x8a8f96,0,0,0,g);place(base,d,sx*(H(d)+2.1),.25);
+    const post=cyl(.15,.18,1.1,0x9aa0a8,0,0,0,g,10);place(post,d,sx*(H(d)+2.1),1.0);
     const lampBox=box(.58,.52,.58,0xffe9a8,0,0,0,g,{emissive:0x8a5a10});
-    place(lampBox,d,sx*(half+2.1),1.82);
+    place(lampBox,d,sx*(H(d)+2.1),1.82);
     const cap=new THREE.Mesh(new THREE.ConeGeometry(.62,.5,4),mat(0x6b7280));
-    cap.castShadow=true;g.add(cap);place(cap,d,sx*(half+2.1),2.32);cap.rotation.y+=Math.PI/4;
-    const glow=glowSprite(0xffc98a,4.2,.5);g.add(glow);place(glow,d,sx*(half+2.1),1.85);
+    cap.castShadow=true;g.add(cap);place(cap,d,sx*(H(d)+2.1),2.32);cap.rotation.y+=Math.PI/4;
+    const glow=glowSprite(0xffc98a,4.2,.5);g.add(glow);place(glow,d,sx*(H(d)+2.1),1.85);
     const maple=rnd()<.6;
-    const trunk=cyl(.17,.27,2.2,0x5c4230,0,0,0,g,8);place(trunk,d+5.2,sx*(half+4.2),1.1);
+    const trunk=cyl(.17,.27,2.2,0x5c4230,0,0,0,g,8);place(trunk,d+5.2,sx*(H(d+5.2)+4.2),1.1);
     const leafCol=maple?0xc23b2a:0x3f7d5c;
     for(let i=0;i<3;i++){
      const blob=sph(1.25-i*.22,leafCol,0,0,0,g,{roughness:1});
-     place(blob,d+5.2+(rnd()-.5)*1.6,sx*(half+4.2)+(rnd()-.5)*1.4,3.1+i*.75);
+     place(blob,d+5.2+(rnd()-.5)*1.6,sx*(H(d+5.2)+4.2)+(rnd()-.5)*1.4,3.1+i*.75);
     }
     if(rnd()<.5){ // nobori banner
-     const pole=cyl(.05,.05,3.4,0xe8dcc0,0,0,0,g,8);place(pole,d-4.4,sx*(half+1.7),1.7);
+     const pole=cyl(.05,.05,3.4,0xe8dcc0,0,0,0,g,8);place(pole,d-4.4,sx*(H(d-4.4)+1.7),1.7);
      const ban=box(.06,2.1,.62,[0xc23b2a,0xffffff,0xe8b13a][(rnd()*3)|0],0,0,0,g);
-     place(ban,d-4.4,sx*(half+1.95),2.15);
+     place(ban,d-4.4,sx*(H(d-4.4)+1.95),2.15);
     }
    }
   }
@@ -1024,16 +1040,16 @@ function buildStageWorld(st,seed){
  if(st.kind==='shrine'){ // torii gates spanning the road
   for(let d=70;d<st.len;d+=105){
    const torii=new THREE.Group();g.add(torii);place(torii,d,0,0);
-   for(const sx of[-1,1])cyl(.34,.42,6.6,0xc23b2a,sx*(half+.8),3.3,0,torii,14);
-   box((half+.8)*2+2.2,.72,.85,0xc23b2a,0,6.9,0,torii);
-   box((half+.8)*2+.6,.5,.62,0xa82f20,0,5.5,0,torii);
+   for(const sx of[-1,1])cyl(.34,.42,6.6,0xc23b2a,sx*(H(d)+.8),3.3,0,torii,14);
+   box((H(d)+.8)*2+2.2,.72,.85,0xc23b2a,0,6.9,0,torii);
+   box((H(d)+.8)*2+.6,.5,.62,0xa82f20,0,5.5,0,torii);
    box(.5,1.5,.5,0xc23b2a,0,6.15,0,torii);
   }
  }
  if(st.kind==='street'){ // lantern strings across the street
   for(let d=36;d<st.len;d+=52){
    for(let i=0;i<=8;i++){
-    const t=i/8,off=lerp(-(half+2.6),half+2.6,t);
+    const t=i/8,off=lerp(-(H(d)+2.6),H(d)+2.6,t);
     const sag=Math.sin(t*Math.PI)*-1.1;
     const lan=sph(.3,[0xff7847,0xffd23a,0xe86a92,0x3aa655][i%4],0,0,0,g,{emissive:0x5c2408});
     lan.scale.y=1.2;place(lan,d,off,6.4+sag);
@@ -1053,9 +1069,9 @@ function buildStageWorld(st,seed){
  // goal gate
  const gz=st.len;
  const gate=new THREE.Group();g.add(gate);place(gate,gz,0,0);
- for(const sx of[-1,1])cyl(.34,.42,6.6,st.prop,sx*(half+.8),3.3,0,gate,14);
- box((half+.8)*2+2,.72,.85,st.prop,0,6.85,0,gate);
- box((half+.8)*2+.5,.5,.62,st.prop,0,5.45,0,gate);
+ for(const sx of[-1,1])cyl(.34,.42,6.6,st.prop,sx*(H(gz)+.8),3.3,0,gate,14);
+ box((H(gz)+.8)*2+2,.72,.85,st.prop,0,6.85,0,gate);
+ box((H(gz)+.8)*2+.5,.5,.62,st.prop,0,5.45,0,gate);
  const banner=box(3.6,1.15,.12,0xfff3d6,0,4.35,0,gate);
  try{const cv=document.createElement('canvas');cv.width=512;cv.height=160;const cx=cv.getContext('2d');
   cx.fillStyle='#fff3d6';cx.fillRect(0,0,512,160);cx.fillStyle='#b3541e';
@@ -1067,7 +1083,7 @@ function buildStageWorld(st,seed){
   const face2=face.clone();face2.position.z=.08;face2.rotation.y=0;gate.add(face2);}catch(e){}
  g.userData.banner=banner;
  // start line
- const start=box(half*2,.03,.55,0xffffff,0,0,0,g);start.castShadow=false;place(start,-2,0,.02);
+ const start=box(H(-2)*2,.03,.55,0xffffff,0,0,0,g);start.castShadow=false;place(start,-2,0,.02);
  return g;
 }
 
@@ -1079,7 +1095,7 @@ const TRAP_WARN={museum:'絵画が倒れてきた！',street:'看板が倒れて
  site:'脚立が倒れてきた！',roof:'アンテナが倒れてきた！',shrine:'絵馬掛けが倒れてきた！'};
 const TRAP_CAUSE={museum:'倒れてきた絵画',street:'倒れてきた看板',snow:'倒れてきた雪だるま',
  site:'倒れてきた脚立',roof:'倒れてきたアンテナ',shrine:'倒れてきた絵馬掛け'};
-function makeObstacle(kind,st,rnd){
+function makeObstacle(kind,st,rnd,halfAtZ){
  const g=new THREE.Group();let w=1.6,h=1,d=.8,y0=0;
  if(kind==='low'){w=2.2;h=.95;d=.7;
   if(st.kind==='museum'){ // velvet rope barrier
@@ -1176,7 +1192,7 @@ function makeObstacle(kind,st,rnd){
    box(w,1.05,d,0xb8b0a4,0,.52,0,g);box(w-.25,1.0,d-.15,0xa39a8c,.08,1.55,0,g);
    box(w+.1,.24,d+.1,0xe86a2a,0,2.15,0,g);
   }}
- else if(kind==='laser'){w=(trackDef(st).half)*2;h=.14;d=.14;y0=rnd()<.5?.55:1.35;
+ else if(kind==='laser'){w=(halfAtZ!=null?halfAtZ:trackDef(st).half)*2;h=.14;d=.14;y0=rnd()<.5?.55:1.35; // beam spans exactly the road width here
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,w,8),
     new THREE.MeshBasicMaterial({color:0xff2a3a}));
   beam.rotation.z=Math.PI/2;beam.position.y=y0;g.add(beam);
@@ -1525,7 +1541,7 @@ function startRun(stageIdx,forceItem){
   if(roll<.2&&z>90){ // enemy
    const kind=enemyMix[ei++%enemyMix.length];
    const e=makeEnemy(kind);
-   const half=trackDef(st).half;
+   const half=trackHalfAt(st,z);
    let ex=kind==='thrower'?(rnd()<.5?-1:1)*(half-1.1):(rnd()*2-1)*(half-1.2);
    if(kind==='charger')ex=(rnd()<.5?-1:1)*(half+2.5);
    placeOnTrack(e,st,z,ex,0);
@@ -1539,38 +1555,46 @@ function startRun(stageIdx,forceItem){
    z+=30+rnd()*16;
   }else{
    const kind=kinds[(rnd()*kinds.length)|0];
-   const o=makeObstacle(kind,st,rnd);
-   const half=trackDef(st).half;
+   const half=trackHalfAt(st,z); // road width where this obstacle stands
+   const o=makeObstacle(kind,st,rnd,half);
    let ox=0;
-   if(kind==='low'||kind==='high')ox=(rnd()*2-1)*Math.min(1.6,half-1.6);
-   else if(kind==='block'||kind==='cart'||kind==='ball'||kind==='swing'||kind==='faller'||kind==='roller'||NEW_KINDS.includes(kind))ox=(rnd()*2-1)*(half-1.4);
+   // low/high stay fully on the road: centre range shrinks with the width
+   if(kind==='low'||kind==='high')ox=(rnd()*2-1)*Math.max(0,Math.min(1.6,half-o.userData.w/2));
+   else if(kind==='swing')ox=(rnd()*2-1)*Math.max(0,half-2.6); // leave room to swing
+   else if(kind==='block'||kind==='cart'||kind==='ball'||kind==='faller'||kind==='roller'||NEW_KINDS.includes(kind))ox=(rnd()*2-1)*(half-1.4);
    else if(kind==='crosser')ox=(rnd()<.5?-1:1)*(half-1.2);
    else if(kind==='hole')ox=(rnd()*2-1)*Math.min(1.4,half-1.8);
    placeOnTrack(o,st,z,ox,0);
    world.add(o);
    G.obstacles.push({mesh:o,kind,x:ox,baseX:ox,z:-z,w:o.userData.w,h:o.userData.h,d:o.userData.d,y0:o.userData.y0,
-     phase:rnd()*Math.PI*2,dir:rnd()<.5?-1:1,hitDone:false});
-   // occasional pair with a guaranteed gap
-   if(rnd()<.3&&z>110&&kind!=='laser'&&kind!=='hole'&&!NEW_KINDS.includes(kind)){
+     phase:rnd()*Math.PI*2,dir:rnd()<.5?-1:1,hitDone:false,
+     // swing amplitude shrinks on narrow road so the load stays on it
+     swingAmp:kind==='swing'?Math.min(3.1,Math.max(.9,half-1.0-Math.abs(ox))):0});
+   // occasional pair with a guaranteed gap -- never on a narrow stretch
+   // (half-width under 3.6), where the gap between them would vanish
+   if(rnd()<.3&&z>110&&half>=3.6&&kind!=='laser'&&kind!=='hole'&&!NEW_KINDS.includes(kind)){
     const k2=kinds[(rnd()*kinds.length)|0];
     if(k2!=='laser'&&k2!=='hole'&&!NEW_KINDS.includes(k2)){
-     const o2=makeObstacle(k2,st,rnd);
-     const half2=trackDef(st).half;
-     const ox2=clamp(ox>0?ox-3.6-rnd():ox+3.6+rnd(),-(half2-1.1),half2-1.1);
-     placeOnTrack(o2,st,z,ox2,0);
-     world.add(o2);
-     G.obstacles.push({mesh:o2,kind:k2,x:ox2,baseX:ox2,z:-z,w:o2.userData.w,h:o2.userData.h,d:o2.userData.d,y0:o2.userData.y0,
-       phase:rnd()*Math.PI*2,dir:1,hitDone:false});
+     const o2=makeObstacle(k2,st,rnd,half);
+     const lim2=Math.max(0,k2==='swing'?half-2.6:half-o2.userData.w/2);
+     const ox2=clamp(ox>0?ox-3.6-rnd():ox+3.6+rnd(),-lim2,lim2);
+     if(Math.abs(ox2-ox)>=(o.userData.w+o2.userData.w)/2+1.25){
+      placeOnTrack(o2,st,z,ox2,0);
+      world.add(o2);
+      G.obstacles.push({mesh:o2,kind:k2,x:ox2,baseX:ox2,z:-z,w:o2.userData.w,h:o2.userData.h,d:o2.userData.d,y0:o2.userData.y0,
+        phase:rnd()*Math.PI*2,dir:1,hitDone:false,
+        swingAmp:k2==='swing'?Math.min(3.1,Math.max(.9,half-1.0-Math.abs(ox2))):0});
+     }
     }
    }
    z+=26+rnd()*15-(stageIdx*1.2);
    // anti-edge-running: periodically block one edge lane (alternating),
    // so hugging a single side cannot clear the stage.
    if(z>nextEdge&&z<st.len-50){
-    const halfE=trackDef(st).half;
+    const halfE=trackHalfAt(st,z+9);
     const ek=rnd()<.55?'low':'block';
-    const eo=makeObstacle(ek,st,rnd);
-    const ex=edgeSide*(halfE-1.0);
+    const eo=makeObstacle(ek,st,rnd,halfE);
+    const ex=edgeSide*(halfE-1.15);
     placeOnTrack(eo,st,z+9,ex,0);
     world.add(eo);
     G.obstacles.push({mesh:eo,kind:ek,x:ex,baseX:ex,z:-(z+9),
@@ -1596,10 +1620,10 @@ function startRun(stageIdx,forceItem){
    gaps.sort((a,b)=>b.half-a.half);
    const gap=gaps[(rnd()*Math.min(5,gaps.length))|0];
    const tz=gap.mid+(rnd()*2-1)*Math.max(0,gap.half-12)*.6;
-   const halfT=trackDef(st).half;
-   const tx=(rnd()*2-1)*(halfT-1.3); // lane it falls across
+   const halfT=trackHalfAt(st,tz);
+   const tx=(rnd()*2-1)*Math.max(0,halfT-1.9); // lane it falls across (fallen centre stays on-road)
    const side=tx>=0?1:-1; // stands on the outer side, topples inward
-   const o=makeObstacle('trap',st,rnd);
+   const o=makeObstacle('trap',st,rnd,halfT);
    o.userData.side=side;o.userData.pivot.position.x=side*1.05;
    const cx=tx+side*1.05; // centre of the fallen prop = collision centre
    placeOnTrack(o,st,tz,cx,0);
@@ -1897,7 +1921,7 @@ function update(dtRaw){
  const accel=ice?26:64, maxVx=ice?10.5:9;
  if(ax!==0)G.vx+=ax*accel*dt;
  else G.vx*=Math.pow(ice?.35:.0001,dt);
- const halfNow=st?trackDef(st).half:TRACK_HALF;
+ const halfNow=st?trackHalfAt(st,-G.z):TRACK_HALF;
  if(G.dragDx!=null&&playing){
   // hold-swipe: while the finger stays shifted left/right, keep moving
   // that way; speed grows with how far the finger is shifted.
@@ -1932,6 +1956,7 @@ function update(dtRaw){
  }
  if(G.slideT>0)G.slideT-=dt;
  G.z-=G.speed*dt;
+ if(st){const hAfter=trackHalfAt(st,-G.z);G.x=clamp(G.x,-hAfter,hAfter);}
  if(G.invuln>0)G.invuln-=dtRaw;
  // history for replay (last ~2.2s, about 3s at playback speed)
  if(G.state==='play'){
@@ -1974,11 +1999,15 @@ function update(dtRaw){
  // camera (behind the runner, following the road curve; in portrait it
  // pulls back and rises so the full track width stays in frame)
  const vs=viewShape();
+ // portrait only: on a wide stretch the road edges would leave the
+ // frame, so pull back a little in proportion to the current half-width
+ // (landscape framing, vs.p=0, is unchanged)
+ const camDist=vs.dist+vs.p*clamp(halfNow-4.8,0,1.5)*.9;
  const pxw=pp.x+pp.px*G.x,pzw=pp.z+pp.pz*G.x;
- let camTX=pxw-pp.hx*vs.dist+pp.px*G.x*-.25,camTY=pp.y+vs.height+G.y*.35,camTZ=pzw-pp.hz*vs.dist+pp.pz*G.x*-.25;
+ let camTX=pxw-pp.hx*camDist+pp.px*G.x*-.25,camTY=pp.y+vs.height+G.y*.35,camTZ=pzw-pp.hz*camDist+pp.pz*G.x*-.25;
  if(G.state==='count'){
   const t=clamp(1-G.countT/3.6,0,1),ang=lerp(lerp(2.5,1.45,vs.p),0,t*t*(3-2*t));
-  const dist=lerp(6.2+1.6*vs.p,vs.dist,t);
+  const dist=lerp(6.2+1.6*vs.p,camDist,t);
   camTX=pxw+Math.sin(ang)*pp.px*dist-Math.cos(ang)*pp.hx*dist;
   camTZ=pzw+Math.sin(ang)*pp.pz*dist-Math.cos(ang)*pp.hz*dist;
   camTY=pp.y+lerp(1.7+.9*vs.p,vs.height,t);
@@ -2062,10 +2091,11 @@ function updateObstacles(dt,tNow,ambientOnly){
  for(const o of G.obstacles){
   const dz=o.z-G.z;
   if(dz>78||dz<-70)continue;
-  const halfO=G.stage?trackDef(G.stage).half:TRACK_HALF;
+  let halfO=G.stage?trackHalfAt(G.stage,-o.z):TRACK_HALF;
   if(o.kind==='cart'&&!ambientOnly){
    o.x+=o.dir*dt*2.1;
    if(Math.abs(o.x)>halfO-1)o.dir*=-1;
+   o.x=clamp(o.x,-halfO+.9,halfO-.9);
    placeOnTrack(o.mesh,G.stage,-o.z,o.x,0);
    o.mesh.rotation.y+=o.dir>0?-.12:.12;
   }else if(o.kind==='ball'&&!ambientOnly){
@@ -2075,11 +2105,15 @@ function updateObstacles(dt,tNow,ambientOnly){
    if(o.mesh.userData.ball)o.mesh.userData.ball.rotation.x-=dt*3;
   }else if(o.kind==='swing'){
    const p=o.mesh.userData.pivot;
-   if(p)p.rotation.z=Math.sin(tNow*1.15+o.phase)*.52;
-   o.x=(o.baseX||0)+Math.sin(tNow*1.15+o.phase)*3.1;
+   const amp=o.swingAmp!=null?o.swingAmp:3.1;
+   // visual swing angle matches the (width-scaled) amplitude: the load
+   // hangs ~6m below the pivot, so angle = asin(amp/6)
+   if(p)p.rotation.z=Math.sin(tNow*1.15+o.phase)*Math.asin(clamp(amp/6,0,1));
+   o.x=(o.baseX||0)+Math.sin(tNow*1.15+o.phase)*amp;
   }else if(o.kind==='crosser'&&!ambientOnly){
    o.x+=o.dir*dt*3.4;
    if(Math.abs(o.x)>halfO-.7)o.dir*=-1;
+   o.x=clamp(o.x,-halfO+.7,halfO-.7);
    placeOnTrack(o.mesh,G.stage,-o.z,o.x,0);
    o.mesh.rotation.y+=o.dir>0?Math.PI/2:-Math.PI/2;
    const flock=o.mesh.userData.flock,people=o.mesh.userData.people;
@@ -2100,7 +2134,8 @@ function updateObstacles(dt,tNow,ambientOnly){
    o.y0=load?load.position.y:0;
   }else if(o.kind==='roller'&&!ambientOnly){
    o.z+=dt*6.5; // rolls toward the runner
-   o.x=clamp(o.x+Math.sin(tNow*1.1+o.phase)*dt*1.7,-halfO+.9,halfO-.9);
+   halfO=trackHalfAt(G.stage,-o.z);
+   o.x=clamp(o.x+Math.sin(tNow*1.1+o.phase)*dt*1.7,-halfO+1.0,halfO-1.0);
    placeOnTrack(o.mesh,G.stage,-o.z,o.x,0);
    if(o.mesh.userData.ball)o.mesh.userData.ball.rotation.x+=dt*4.2;
   }else if(o.kind==='robot'||o.kind==='car'||o.kind==='bear'){
@@ -2113,6 +2148,7 @@ function updateObstacles(dt,tNow,ambientOnly){
      else{showWarn('警備ロボット接近！');AudioSys.warn();}}
     const spd=o.kind==='car'?7:o.kind==='bear'?6:5;
     o.z+=dt*spd;
+    halfO=trackHalfAt(G.stage,-o.z);
     if(o.kind==='bear')o.x+=clamp(G.x-o.x,-1,1)*dt*1.15; // slight tracking
     if(o.kind==='robot')o.x+=clamp(G.x-o.x,-1,1)*dt*.8;
     o.x=clamp(o.x,-halfO+1.05,halfO-1.05);
@@ -2209,7 +2245,7 @@ function updateEnemies(dt,tNow){
       at its own random speed. The rush starts timed so it reaches the
       road centre about when the runner reaches its line, whatever the
       speed; sidestepping or jumping avoids it. It never turns back. */
-   const halfC=trackDef(G.stage).half;
+   const halfC=trackHalfAt(G.stage,-e.z);
    if(e.state==='wait'){
     if(ahead<=34&&!e.warned){e.warned=true;
      showWarn(e.homeX>0?'イノシシ！ 右から突進':'イノシシ！ 左から突進');
@@ -2245,10 +2281,10 @@ function updateEnemies(dt,tNow){
       and a red ring (aim), then dives head-first at you. Sidestepping
       after the warning or jumping over the dive avoids it; sliding
       into it does not. Standing still in its lane gets hit. */
-   const halfK=trackDef(G.stage).half-.85;
+   const halfK=()=>trackHalfAt(G.stage,-e.z)-.85;
    const body=e.mesh.userData.body,ring=e.mesh.userData.ring,mark=e.mesh.userData.mark;
    const track=(rate)=>{e.x+=clamp(G.x-e.x,-rate*dt,rate*dt);
-    e.x=clamp(e.x,-halfK,halfK);};
+    const hk=halfK();e.x=clamp(e.x,-hk,hk);};
    if(e.state==='wait'){ // stalk: hop sideways into your lane
     track(3.6);e.y=Math.abs(Math.sin(tNow*9+e.z))*.12;
     if(body)body.scale.set(1,1,1);
@@ -2441,7 +2477,7 @@ function loop(){
 }
 loop();
 /* test hooks (headless verification) */
-window.__waremono={G,STAGES,ITEMS,ITEM_POOLS,itemForDur,bestOf,startRun,toTitle,doJump,doSlide,damage,save:()=>save};
+window.__waremono={G,STAGES,ITEMS,ITEM_POOLS,itemForDur,bestOf,startRun,toTitle,doJump,doSlide,damage,trackHalfAt,TRACK_DEFS,save:()=>save};
 
 </script>
 </body>
