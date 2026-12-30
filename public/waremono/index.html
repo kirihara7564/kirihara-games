@@ -1530,7 +1530,12 @@ function startRun(stageIdx,forceItem){
    if(kind==='charger')ex=(rnd()<.5?-1:1)*(half+2.5);
    placeOnTrack(e,st,z,ex,0);
    world.add(e);
-   G.enemies.push({mesh:e,kind,x:ex,z:-z,state:'wait',t:0,homeX:ex});
+   // charger: crossing direction and speed are fixed at spawn. Deriving
+   // the direction from the current x each frame flipped it at the road
+   // centre, so the boar trembled there and never crossed.
+   G.enemies.push({mesh:e,kind,x:ex,z:-z,state:'wait',t:0,homeX:ex,
+    dir:ex>0?-1:1,rushSpeed:6.8+Math.random()*4.4,
+    rushLead:.94+Math.random()*.12,warned:false});
    z+=30+rnd()*16;
   }else{
    const kind=kinds[(rnd()*kinds.length)|0];
@@ -1817,7 +1822,8 @@ function update(dtRaw){
     const e2=(other.ene.find(q=>q[0]===e[0])||e);
     placeOnTrack(en.mesh,G.stage,-lerp(e[2],e2[2],ff),lerp(e[1],e2[1],ff),
      lerp(e[4]||0,e2[4]||0,ff));
-    en.mesh.rotation.x=lerp(e[3]||0,e2[3]||0,ff);}
+    en.mesh.rotation.x=lerp(e[3]||0,e2[3]||0,ff);
+    if(e[5]!=null)en.mesh.rotation.y=lerp(e[5],e2[5]!=null?e2[5]:e[5],ff);}
   };
   applySnap(a,b,f);
   // projectile ghosts
@@ -1932,7 +1938,7 @@ function update(dtRaw){
      o.mesh.userData.pivot?o.mesh.userData.pivot.rotation.z:0,o.z,o.y0||0,o.anim||0]);});
    G.enemies.forEach((e,i)=>{const dz=e.z-G.z;
     if((dz<55&&dz>-20)||(e.kind==='tackler'&&dz>-62&&dz<20))
-     snap.ene.push([i,e.x,e.z,e.mesh.rotation.x,e.y||0]);});
+     snap.ene.push([i,e.x,e.z,e.mesh.rotation.x,e.y||0,e.mesh.rotation.y]);});
    G.projectiles.forEach(pr=>snap.pro.push([pr.x,pr.y,pr.z]));
    G.hist.push(snap);
    while(G.hist.length&&G.hist[0].t<G.time-2.2)G.hist.shift();}
@@ -2184,16 +2190,32 @@ function updateEnemies(dt,tNow){
   const dz=e.z-G.z; // negative = ahead (charger/thrower keep old behaviour)
   const ahead=G.z-e.z; // positive = ahead of the runner
   if(e.kind==='tackler'){if(ahead>75||ahead<-18)continue;}
+  else if(e.kind==='charger'){if(ahead>60||ahead<-45)continue;}
   else if(dz>60||dz<-14)continue;
   e.t+=dt;
   if(e.kind==='charger'){
-   if(e.state==='wait'&&dz<26){e.state='rush';showWarn('イノシシ突進！');AudioSys.warn();}
-   if(e.state==='rush'){
-    const dir=e.x>0?-1:1;
-    e.x+=dir*dt*8.5;e.z-=dt*2.5;
-    placeOnTrack(e.mesh,G.stage,-e.z,e.x,Math.abs(Math.sin(tNow*16))*.12);
-    e.mesh.rotation.y+=dir>0?Math.PI/2:-Math.PI/2;
+   /* boar: waits at the roadside facing across the road, warns which
+      side it comes from, then charges straight across to the far side
+      at its own random speed. The rush starts timed so it reaches the
+      road centre about when the runner reaches its line, whatever the
+      speed; sidestepping or jumping avoids it. It never turns back. */
+   const halfC=trackDef(G.stage).half;
+   if(e.state==='wait'){
+    if(ahead<=34&&!e.warned){e.warned=true;
+     showWarn(e.homeX>0?'イノシシ！ 右から突進':'イノシシ！ 左から突進');
+     AudioSys.warn();}
+    const distC=Math.abs(e.homeX);
+    const rushAt=clamp(Math.max(8,G.speed)*(distC/e.rushSpeed)*e.rushLead,12,30);
+    if(ahead<=rushAt){e.state='rush';AudioSys.warn();}
    }
+   if(e.state==='rush'){
+    e.x+=e.dir*e.rushSpeed*dt;
+    if(Math.abs(e.x)>=halfC+3.4)e.state='done';
+   }
+   const bob=e.state==='rush'?Math.abs(Math.sin(tNow*15+e.z))*.12
+    :e.warned?Math.abs(Math.sin(tNow*10+e.z))*.05:0;
+   placeOnTrack(e.mesh,G.stage,-e.z,e.x,bob);
+   e.mesh.rotation.y+=-e.dir*Math.PI/2; // head toward the far side
   }else if(e.kind==='thrower'){
    placeOnTrack(e.mesh,G.stage,-e.z,e.x,0);
    e.mesh.rotation.y+=Math.PI;
